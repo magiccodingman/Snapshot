@@ -59,17 +59,7 @@ public sealed partial class SnapshotArchive
             cancellationToken.ThrowIfCancellationRequested();
             if (options.Atomic)
             {
-                if (Directory.Exists(destination))
-                {
-                    if (!options.OverwriteExistingFiles)
-                    {
-                        throw new IOException($"Destination directory already exists: {destination}");
-                    }
-
-                    Directory.Delete(destination, recursive: true);
-                }
-
-                Directory.Move(extractionRoot, destination);
+                PublishExtraction(extractionRoot, destination, options.OverwriteExistingFiles);
             }
         }
         catch
@@ -80,6 +70,50 @@ public sealed partial class SnapshotArchive
             }
 
             throw;
+        }
+    }
+
+    private static void PublishExtraction(string staging, string destination, bool overwrite)
+    {
+        if (!overwrite || !Directory.Exists(destination))
+        {
+            Directory.Move(staging, destination);
+            return;
+        }
+
+        var backup = destination + $".snapshot-{Guid.NewGuid():N}.backup";
+        Directory.Move(destination, backup);
+        try
+        {
+            Directory.Move(staging, destination);
+        }
+        catch (Exception publicationError) when (publicationError is IOException or UnauthorizedAccessException)
+        {
+            RestoreExtractionBackup(backup, destination, publicationError);
+            throw;
+        }
+
+        try
+        {
+            Directory.Delete(backup, recursive: true);
+        }
+        catch (Exception cleanupError) when (cleanupError is IOException or UnauthorizedAccessException)
+        {
+            throw new IOException($"Extraction was published, but the previous destination could not be fully removed: {backup}",
+                cleanupError);
+        }
+    }
+
+    private static void RestoreExtractionBackup(string backup, string destination, Exception publicationError)
+    {
+        try
+        {
+            Directory.Move(backup, destination);
+        }
+        catch (Exception rollbackError) when (rollbackError is IOException or UnauthorizedAccessException)
+        {
+            throw new IOException($"Extraction publication and rollback failed. The previous destination is at: {backup}",
+                new AggregateException(publicationError, rollbackError));
         }
     }
 

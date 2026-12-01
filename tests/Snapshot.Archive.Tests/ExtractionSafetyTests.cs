@@ -82,6 +82,21 @@ public sealed class ExtractionSafetyTests : IDisposable
         Assert.Empty(Directory.GetDirectories(_root, "*.partial"));
     }
 
+    [Fact]
+    public async Task Atomic_overwrite_replaces_the_destination_and_removes_the_backup()
+    {
+        var destination = CreateDestination();
+        await File.WriteAllTextAsync(Path.Combine(destination, "sentinel.txt"), "old output");
+        await using var archive = await CreateArchiveAsync(("nested/index.html", "snapshot"));
+
+        await archive.ExtractToDirectoryAsync(destination,
+            new SnapshotExtractionOptions { OverwriteExistingFiles = true });
+
+        Assert.Equal("snapshot", await File.ReadAllTextAsync(Path.Combine(destination, "nested/index.html")));
+        Assert.False(File.Exists(Path.Combine(destination, "sentinel.txt")));
+        Assert.Single(Directory.GetDirectories(_root));
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

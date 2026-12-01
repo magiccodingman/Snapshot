@@ -13,7 +13,10 @@ public sealed class SnapshotExtractionOptions
     public bool OverwriteExistingFiles { get; init; }
 
     /// <summary>
-    /// Extracts into a sibling staging directory before publication. Non-atomic
+    /// Extracts into a sibling staging directory before publication. Replacing
+    /// an existing directory uses two moves, with a brief gap between them. The
+    /// previous directory is restored if publication fails and rollback succeeds.
+    /// Non-atomic
     /// mode adds files to the destination and preserves unrelated existing files;
     /// a failed non-atomic copy may leave files written before the failure.
     /// </summary>
