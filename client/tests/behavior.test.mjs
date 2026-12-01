@@ -38,7 +38,7 @@ function instrumentedDom(html, url, rootVersion = "1", forceOrigin = false) {
   return { dom, fetches, errors };
 }
 
-async function capture({ position = "head", staleReadiness = false, route = "/target" } = {}) {
+async function capture({ position = "head", staleReadiness = false, lateRootReadiness = false, route = "/target" } = {}) {
   const script = `<script id="snapshot-protocol" data-site-version="1">${source}</script>`;
   const html = `<!doctype html><html><head><meta charset="utf-8">${position === "head" ? script : ""}</head><body>
     <div id="app"><main>Home</main><snapshot-ready><title>Home</title><link rel="canonical" href="${origin}/"></snapshot-ready></div>
@@ -49,6 +49,12 @@ async function capture({ position = "head", staleReadiness = false, route = "/ta
     await settledDocument(window);
     window.addEventListener("popstate", () => {
       const app = window.document.getElementById("app");
+      if (lateRootReadiness) {
+        window.setTimeout(() => {
+          app.innerHTML = '<main>Home</main><snapshot-ready data-snapshot-route="/"><title>Late home</title></snapshot-ready>';
+        }, 0);
+        return;
+      }
       const stale = staleReadiness ? app.querySelector("snapshot-ready").outerHTML : "";
       app.innerHTML = `${stale}<main>Target</main><snapshot-ready><title>Target</title><link rel="canonical" href="${origin}${route}"><meta name="description" content="Current route"></snapshot-ready>`;
     });
@@ -112,6 +118,13 @@ test("fresh readiness supplies metadata and all readiness wrappers are removed",
   } finally {
     dom.window.close();
   }
+});
+
+test("readiness emitted for the previous route after navigation does not satisfy the request", async () => {
+  const result = await capture({ route: "/never-ready", lateRootReadiness: true });
+  assert.equal(result.type, "snapshot:error");
+  assert.equal(result.code, "READY_TIMEOUT");
+  assert.equal(result.capturedPath, "/never-ready");
 });
 
 test("the initial root capture removes the executor activation query", async () => {

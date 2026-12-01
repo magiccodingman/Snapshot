@@ -39,6 +39,8 @@ The executor can override the timeout for an individual route.
 
 Render `<snapshot-ready>` only after the page content and metadata are final. The client marks the current readiness signal consumed before soft navigation and waits for a fresh unprocessed signal.
 
+When startup or navigation can render readiness for an earlier route after the browser URL has changed, set `data-snapshot-route` on the readiness element to the escaped pathname of the content it describes. For example, use `<snapshot-ready data-snapshot-route="/">` on the home component. The executor ignores a readiness element tagged for a different route. Derive the tag from the rendered route, independently of the browser URL and canonical link. Readiness elements without a route tag retain the existing behavior.
+
 The client uses both a mutation observer and lightweight polling so framework rendering behavior cannot silently suppress readiness detection.
 
 ## Snapshot navigation and metadata

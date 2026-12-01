@@ -28,7 +28,7 @@
   }
 
   function activateExecutorMode(token) {
-    let startupReadiness = findReadiness();
+    let startupReadiness = findReadiness(normalizeTargetPath(window.location.pathname));
     let firstRequest = true;
 
     window.addEventListener("message", async (event) => {
@@ -49,13 +49,13 @@
         const firstRequestTargetsCurrentRoute = firstRequest && targetPath === currentExecutorRoutePath();
         if (firstRequestTargetsCurrentRoute) {
           window.history.replaceState({}, "", targetPath);
-          readiness = startupReadiness?.isConnected === true
+          readiness = startupReadiness?.isConnected === true && readinessMatchesRoute(startupReadiness, targetPath)
             ? startupReadiness
-            : await waitForReadiness(timeoutMs);
+            : await waitForReadiness(targetPath, timeoutMs);
         } else {
           markCurrentReadinessConsumed();
           navigate(targetPath);
-          readiness = await waitForReadiness(timeoutMs);
+          readiness = await waitForReadiness(targetPath, timeoutMs);
         }
 
         firstRequest = false;
@@ -104,11 +104,20 @@
     }
   }
 
-  function findReadiness() {
-    return document.querySelector(`${READY_ELEMENT}:not([${PROCESSED_ATTRIBUTE}="true"])`);
+  function findReadiness(targetPath) {
+    const candidates = document.querySelectorAll(`${READY_ELEMENT}:not([${PROCESSED_ATTRIBUTE}="true"])`);
+    for (const element of candidates) {
+      if (readinessMatchesRoute(element, targetPath)) return element;
+    }
+    return null;
   }
 
-  function waitForReadiness(timeoutMs) {
+  function readinessMatchesRoute(element, targetPath) {
+    const route = element.getAttribute(SNAPSHOT_ROUTE_ATTRIBUTE);
+    return route === null || normalizeTargetPath(route) === targetPath;
+  }
+
+  function waitForReadiness(targetPath, timeoutMs) {
     return new Promise((resolve, reject) => {
       let completed = false;
       const finish = (value, error) => {
@@ -119,10 +128,10 @@
         if (timeout !== null) clearTimeout(timeout);
         if (error) reject(error); else resolve(value);
       };
-      const immediate = findReadiness();
+      const immediate = findReadiness(targetPath);
       if (immediate) { resolve(immediate); return; }
-      const observer = new MutationObserver(() => { const element = findReadiness(); if (element) finish(element); });
-      const poller = setInterval(() => { const element = findReadiness(); if (element) finish(element); }, 100);
+      const observer = new MutationObserver(() => { const element = findReadiness(targetPath); if (element) finish(element); });
+      const poller = setInterval(() => { const element = findReadiness(targetPath); if (element) finish(element); }, 100);
       const timeout = Number.isFinite(timeoutMs) && timeoutMs > 0
         ? setTimeout(() => {
             const error = new Error(`Timed out waiting for <${READY_ELEMENT}> after ${timeoutMs} ms.`);
@@ -130,7 +139,7 @@
             finish(undefined, error);
           }, timeoutMs)
         : null;
-      observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: [PROCESSED_ATTRIBUTE] });
+      observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: [PROCESSED_ATTRIBUTE, SNAPSHOT_ROUTE_ATTRIBUTE] });
     });
   }
 
