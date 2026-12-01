@@ -31,6 +31,14 @@ metadata additions always shrink a page, and emit required route metadata from
 fake renderers. A new literal-percent fixture also includes the required loader.
 Product validation was not relaxed to make these tests pass.
 
+The first real Chromium CI run exposed an additional archive-validation defect:
+an inline JavaScript template containing the text `<snapshot-ready>` was mistaken
+for a leftover protocol element. Archive validation now parses the output HTML
+and inspects actual elements. Script text cannot trigger the wrapper check or
+satisfy the required head metadata/canonical-link checks. Focused regressions
+cover both false rejection and false acceptance; the loader-only browser scenario
+retains its original assertions.
+
 ## Local verification
 
 On Linux with .NET SDK 10.0.404 / runtime 10.0.15:
@@ -58,9 +66,17 @@ after a temporary execution-environment disconnect. The disconnect did not lose
 the source, lockfile, tests, or recorded measurements.
 
 The local browser coverage uses real DOM execution through jsdom and mocked
-Playwright interfaces for stalled transport/cancellation. It does not establish
-real Chromium lifecycle or provider behavior. The existing `SNAPSHOT_E2E=1` CI job
-is the next browser gate.
+Playwright interfaces for stalled transport/cancellation. CI runs the .NET and
+JavaScript suites on Linux, Windows and macOS, and enables Chromium through
+`SNAPSHOT_E2E=1` in a separate job. That job runs 11 cases: two actual browser
+scenarios plus the same nine worker/localhost checks counted above. The browser
+scenarios exercise a published Blazor application and a loader-only root that
+navigates to a ready route. Ubuntu CI also packs the libraries/CLI, checks the
+compact CLI package and installs it from the local package feed.
+
+See the [PR checks](https://github.com/magiccodingman/Snapshot/pull/12/checks) for
+the current commit's CI status. Every test job retains TRX files, and explicit
+console logging exposes failure messages and stack traces in workflow logs.
 
 ## Measured streaming improvement
 

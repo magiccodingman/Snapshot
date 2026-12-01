@@ -26,7 +26,7 @@ jobs:
       - name: Restore and test
         run: |
           dotnet restore Snapshot.sln
-          dotnet test Snapshot.sln --settings eng/tests.runsettings --logger trx --results-directory artifacts/test-results -c Release --no-restore --filter "FullyQualifiedName!~SnapshotEndToEndTests"
+          dotnet test Snapshot.sln --settings eng/tests.runsettings --logger trx --logger "console;verbosity=normal" --results-directory artifacts/test-results -c Release --no-restore --filter "FullyQualifiedName!~SnapshotEndToEndTests"
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v7
