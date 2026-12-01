@@ -1,0 +1,1231 @@
+{
+  "environment": {
+    "runtime": ".NET 10.0.15",
+    "os": "Debian GNU/Linux 13 (trixie)",
+    "architecture": "X64",
+    "logicalProcessors": 9,
+    "serverGc": false,
+    "protocolAssemblyVersion": "1.0.0.0",
+    "protocolAssembly": "Snapshot.Protocol.dll",
+    "cache": "Warm local filesystem: fixtures created in this process",
+    "allocationMeasurement": "GC.GetTotalAllocatedBytes(true), cumulative managed allocation across all threads",
+    "Repetitions": 3,
+    "DegreesOfParallelism": [
+      1,
+      2,
+      4,
+      8
+    ]
+  },
+  "scenarios": [
+    {
+      "Name": "tiny-500",
+      "Entries": 500,
+      "BytesPerEntry": 64,
+      "Compression": 2,
+      "RandomPayload": false,
+      "HandlerDelayMilliseconds": 0
+    },
+    {
+      "Name": "tiny-2000",
+      "Entries": 2000,
+      "BytesPerEntry": 64,
+      "Compression": 2,
+      "RandomPayload": false,
+      "HandlerDelayMilliseconds": 0
+    },
+    {
+      "Name": "tiny-5000",
+      "Entries": 5000,
+      "BytesPerEntry": 64,
+      "Compression": 2,
+      "RandomPayload": false,
+      "HandlerDelayMilliseconds": 0
+    },
+    {
+      "Name": "compressible",
+      "Entries": 64,
+      "BytesPerEntry": 262144,
+      "Compression": 0,
+      "RandomPayload": false,
+      "HandlerDelayMilliseconds": 0
+    },
+    {
+      "Name": "random",
+      "Entries": 64,
+      "BytesPerEntry": 262144,
+      "Compression": 0,
+      "RandomPayload": true,
+      "HandlerDelayMilliseconds": 0
+    },
+    {
+      "Name": "delayed",
+      "Entries": 200,
+      "BytesPerEntry": 4096,
+      "Compression": 0,
+      "RandomPayload": false,
+      "HandlerDelayMilliseconds": 1
+    }
+  ],
+  "samples": [
+    {
+      "Scenario": "tiny-500",
+      "DegreeOfParallelism": 1,
+      "Repetition": 1,
+      "ZipBytes": 90022,
+      "ElapsedMilliseconds": 3.4562,
+      "ProcessCpuMilliseconds": 8.783,
+      "AllocatedBytes": 830560,
+      "GcCollections": [
+        0,
+        0,
+        0
+      ],
+      "FilesRead": 500,
+      "PayloadBytesRead": 32000
+    },
+    {
+      "Scenario": "tiny-500",
+      "DegreeOfParallelism": 2,
+      "Repetition": 1,
+      "ZipBytes": 90022,
+      "ElapsedMilliseconds": 2.9222,
+      "ProcessCpuMilliseconds": 6.903,
+      "AllocatedBytes": 1670504,
+      "GcCollections": [
+        0,
+        0,
+        0
+      ],
+      "FilesRead": 500,
+      "PayloadBytesRead": 32000
+    },
+    {
+      "Scenario": "tiny-500",
+      "DegreeOfParallelism": 4,
+      "Repetition": 1,
+      "ZipBytes": 90022,
+      "ElapsedMilliseconds": 2.0789,
+      "ProcessCpuMilliseconds": 6.94,
+      "AllocatedBytes": 2639016,
+      "GcCollections": [
+        0,
+        0,
+        0
+      ],
+      "FilesRead": 500,
+      "PayloadBytesRead": 32000
+    },
+    {
+      "Scenario": "tiny-500",
+      "DegreeOfParallelism": 8,
+      "Repetition": 1,
+      "ZipBytes": 90022,
+      "ElapsedMilliseconds": 4.2011,
+      "ProcessCpuMilliseconds": 19.595,
+      "AllocatedBytes": 4652984,
+      "GcCollections": [
+        0,
+        0,
+        0
+      ],
+      "FilesRead": 500,
+      "PayloadBytesRead": 32000
+    },
+    {
+      "Scenario": "tiny-500",
+      "DegreeOfParallelism": 8,
+      "Repetition": 2,
+      "ZipBytes": 90022,
+      "ElapsedMilliseconds": 3.2018,
+      "ProcessCpuMilliseconds": 14.197,
+      "AllocatedBytes": 4646208,
+      "GcCollections": [
+        0,
+        0,
+        0
+      ],
+      "FilesRead": 500,
+      "PayloadBytesRead": 32000
+    },
+    {
+      "Scenario": "tiny-500",
+      "DegreeOfParallelism": 4,
+      "Repetition": 2,
+      "ZipBytes": 90022,
+      "ElapsedMilliseconds": 2.5667,
+      "ProcessCpuMilliseconds": 9.151,
+      "AllocatedBytes": 2639048,
+      "GcCollections": [
+        0,
+        0,
+        0
+      ],
+      "FilesRead": 500,
+      "PayloadBytesRead": 32000
+    },
+    {
+      "Scenario": "tiny-500",
+      "DegreeOfParallelism": 2,
+      "Repetition": 2,
+      "ZipBytes": 90022,
+      "ElapsedMilliseconds": 2.3913,
+      "ProcessCpuMilliseconds": 5.707,
+      "AllocatedBytes": 1670504,
+      "GcCollections": [
+        0,
+        0,
+        0
+      ],
+      "FilesRead": 500,
+      "PayloadBytesRead": 32000
+    },
+    {
+      "Scenario": "tiny-500",
+      "DegreeOfParallelism": 1,
+      "Repetition": 2,
+      "ZipBytes": 90022,
+      "ElapsedMilliseconds": 3.0301,
+      "ProcessCpuMilliseconds": 8.988,
+      "AllocatedBytes": 693360,
+      "GcCollections": [
+        0,
+        0,
+        0
+      ],
+      "FilesRead": 500,
+      "PayloadBytesRead": 32000
+    },
+    {
+      "Scenario": "tiny-500",
+      "DegreeOfParallelism": 1,
+      "Repetition": 3,
+      "ZipBytes": 90022,
+      "ElapsedMilliseconds": 2.8167,
+      "ProcessCpuMilliseconds": 7.647,
+      "AllocatedBytes": 693360,
+      "GcCollections": [
+        0,
+        0,
+        0
+      ],
+      "FilesRead": 500,
+      "PayloadBytesRead": 32000
+    },
+    {
+      "Scenario": "tiny-500",
+      "DegreeOfParallelism": 2,
+      "Repetition": 3,
+      "ZipBytes": 90022,
+      "ElapsedMilliseconds": 2.902,
+      "ProcessCpuMilliseconds": 7.857,
+      "AllocatedBytes": 1670504,
+      "GcCollections": [
+        0,
+        0,
+        0
+      ],
+      "FilesRead": 500,
+      "PayloadBytesRead": 32000
+    },
+    {
+      "Scenario": "tiny-500",
+      "DegreeOfParallelism": 4,
+      "Repetition": 3,
+      "ZipBytes": 90022,
+      "ElapsedMilliseconds": 2.4194,
+      "ProcessCpuMilliseconds": 8.846,
+      "AllocatedBytes": 2639016,
+      "GcCollections": [
+        0,
+        0,
+        0
+      ],
+      "FilesRead": 500,
+      "PayloadBytesRead": 32000
+    },
+    {
+      "Scenario": "tiny-500",
+      "DegreeOfParallelism": 8,
+      "Repetition": 3,
+      "ZipBytes": 90022,
+      "ElapsedMilliseconds": 2.3647,
+      "ProcessCpuMilliseconds": 12.179,
+      "AllocatedBytes": 4576040,
+      "GcCollections": [
+        0,
+        0,
+        0
+      ],
+      "FilesRead": 500,
+      "PayloadBytesRead": 32000
+    },
+    {
+      "Scenario": "tiny-2000",
+      "DegreeOfParallelism": 1,
+      "Repetition": 1,
+      "ZipBytes": 360022,
+      "ElapsedMilliseconds": 12.316,
+      "ProcessCpuMilliseconds": 29.819,
+      "AllocatedBytes": 2380656,
+      "GcCollections": [
+        0,
+        0,
+        0
+      ],
+      "FilesRead": 2000,
+      "PayloadBytesRead": 128000
+    },
+    {
+      "Scenario": "tiny-2000",
+      "DegreeOfParallelism": 2,
+      "Repetition": 1,
+      "ZipBytes": 360022,
+      "ElapsedMilliseconds": 13.7802,
+      "ProcessCpuMilliseconds": 30.514,
+      "AllocatedBytes": 5517632,
+      "GcCollections": [
+        1,
+        0,
+        0
+      ],
+      "FilesRead": 2000,
+      "PayloadBytesRead": 128000
+    },
+    {
+      "Scenario": "tiny-2000",
+      "DegreeOfParallelism": 4,
+      "Repetition": 1,
+      "ZipBytes": 360022,
+      "ElapsedMilliseconds": 15.6485,
+      "ProcessCpuMilliseconds": 36.483,
+      "AllocatedBytes": 8627712,
+      "GcCollections": [
+        1,
+        0,
+        0
+      ],
+      "FilesRead": 2000,
+      "PayloadBytesRead": 128000
+    },
+    {
+      "Scenario": "tiny-2000",
+      "DegreeOfParallelism": 8,
+      "Repetition": 1,
+      "ZipBytes": 360022,
+      "ElapsedMilliseconds": 19.0234,
+      "ProcessCpuMilliseconds": 45.788,
+      "AllocatedBytes": 14833976,
+      "GcCollections": [
+        2,
+        1,
+        0
+      ],
+      "FilesRead": 2000,
+      "PayloadBytesRead": 128000
+    },
+    {
+      "Scenario": "tiny-2000",
+      "DegreeOfParallelism": 8,
+      "Repetition": 2,
+      "ZipBytes": 360022,
+      "ElapsedMilliseconds": 16.5022,
+      "ProcessCpuMilliseconds": 48.067,
+      "AllocatedBytes": 14832176,
+      "GcCollections": [
+        2,
+        0,
+        0
+      ],
+      "FilesRead": 2000,
+      "PayloadBytesRead": 128000
+    },
+    {
+      "Scenario": "tiny-2000",
+      "DegreeOfParallelism": 4,
+      "Repetition": 2,
+      "ZipBytes": 360022,
+      "ElapsedMilliseconds": 10.3855,
+      "ProcessCpuMilliseconds": 30.61,
+      "AllocatedBytes": 8622480,
+      "GcCollections": [
+        1,
+        0,
+        0
+      ],
+      "FilesRead": 2000,
+      "PayloadBytesRead": 128000
+    },
+    {
+      "Scenario": "tiny-2000",
+      "DegreeOfParallelism": 2,
+      "Repetition": 2,
+      "ZipBytes": 360022,
+      "ElapsedMilliseconds": 10.733,
+      "ProcessCpuMilliseconds": 28.591,
+      "AllocatedBytes": 5519648,
+      "GcCollections": [
+        0,
+        0,
+        0
+      ],
+      "FilesRead": 2000,
+      "PayloadBytesRead": 128000
+    },
+    {
+      "Scenario": "tiny-2000",
+      "DegreeOfParallelism": 1,
+      "Repetition": 2,
+      "ZipBytes": 360022,
+      "ElapsedMilliseconds": 12.4003,
+      "ProcessCpuMilliseconds": 32.038,
+      "AllocatedBytes": 2379960,
+      "GcCollections": [
+        0,
+        0,
+        0
+      ],
+      "FilesRead": 2000,
+      "PayloadBytesRead": 128000
+    },
+    {
+      "Scenario": "tiny-2000",
+      "DegreeOfParallelism": 1,
+      "Repetition": 3,
+      "ZipBytes": 360022,
+      "ElapsedMilliseconds": 14.9653,
+      "ProcessCpuMilliseconds": 35.147,
+      "AllocatedBytes": 2379960,
+      "GcCollections": [
+        0,
+        0,
+        0
+      ],
+      "FilesRead": 2000,
+      "PayloadBytesRead": 128000
+    },
+    {
+      "Scenario": "tiny-2000",
+      "DegreeOfParallelism": 2,
+      "Repetition": 3,
+      "ZipBytes": 360022,
+      "ElapsedMilliseconds": 15.3557,
+      "ProcessCpuMilliseconds": 32.383,
+      "AllocatedBytes": 5517632,
+      "GcCollections": [
+        1,
+        0,
+        0
+      ],
+      "FilesRead": 2000,
+      "PayloadBytesRead": 128000
+    },
+    {
+      "Scenario": "tiny-2000",
+      "DegreeOfParallelism": 4,
+      "Repetition": 3,
+      "ZipBytes": 360022,
+      "ElapsedMilliseconds": 13.5807,
+      "ProcessCpuMilliseconds": 35.548,
+      "AllocatedBytes": 8622480,
+      "GcCollections": [
+        1,
+        0,
+        0
+      ],
+      "FilesRead": 2000,
+      "PayloadBytesRead": 128000
+    },
+    {
+      "Scenario": "tiny-2000",
+      "DegreeOfParallelism": 8,
+      "Repetition": 3,
+      "ZipBytes": 360022,
+      "ElapsedMilliseconds": 16.8109,
+      "ProcessCpuMilliseconds": 42.859,
+      "AllocatedBytes": 14831888,
+      "GcCollections": [
+        2,
+        1,
+        0
+      ],
+      "FilesRead": 2000,
+      "PayloadBytesRead": 128000
+    },
+    {
+      "Scenario": "tiny-5000",
+      "DegreeOfParallelism": 1,
+      "Repetition": 1,
+      "ZipBytes": 900022,
+      "ElapsedMilliseconds": 32.1753,
+      "ProcessCpuMilliseconds": 63.921,
+      "AllocatedBytes": 5703072,
+      "GcCollections": [
+        1,
+        0,
+        0
+      ],
+      "FilesRead": 5000,
+      "PayloadBytesRead": 320000
+    },
+    {
+      "Scenario": "tiny-5000",
+      "DegreeOfParallelism": 2,
+      "Repetition": 1,
+      "ZipBytes": 900022,
+      "ElapsedMilliseconds": 29.0955,
+      "ProcessCpuMilliseconds": 69.227,
+      "AllocatedBytes": 13112200,
+      "GcCollections": [
+        1,
+        0,
+        0
+      ],
+      "FilesRead": 5000,
+      "PayloadBytesRead": 320000
+    },
+    {
+      "Scenario": "tiny-5000",
+      "DegreeOfParallelism": 4,
+      "Repetition": 1,
+      "ZipBytes": 900022,
+      "ElapsedMilliseconds": 58.0633,
+      "ProcessCpuMilliseconds": 186.99,
+      "AllocatedBytes": 20391336,
+      "GcCollections": [
+        3,
+        1,
+        0
+      ],
+      "FilesRead": 5000,
+      "PayloadBytesRead": 320000
+    },
+    {
+      "Scenario": "tiny-5000",
+      "DegreeOfParallelism": 8,
+      "Repetition": 1,
+      "ZipBytes": 900022,
+      "ElapsedMilliseconds": 80.0356,
+      "ProcessCpuMilliseconds": 335.666,
+      "AllocatedBytes": 34967232,
+      "GcCollections": [
+        6,
+        3,
+        1
+      ],
+      "FilesRead": 5000,
+      "PayloadBytesRead": 320000
+    },
+    {
+      "Scenario": "tiny-5000",
+      "DegreeOfParallelism": 8,
+      "Repetition": 2,
+      "ZipBytes": 900022,
+      "ElapsedMilliseconds": 78.4157,
+      "ProcessCpuMilliseconds": 249.17,
+      "AllocatedBytes": 34975272,
+      "GcCollections": [
+        6,
+        3,
+        1
+      ],
+      "FilesRead": 5000,
+      "PayloadBytesRead": 320000
+    },
+    {
+      "Scenario": "tiny-5000",
+      "DegreeOfParallelism": 4,
+      "Repetition": 2,
+      "ZipBytes": 900022,
+      "ElapsedMilliseconds": 41.8248,
+      "ProcessCpuMilliseconds": 99.276,
+      "AllocatedBytes": 20389856,
+      "GcCollections": [
+        2,
+        1,
+        0
+      ],
+      "FilesRead": 5000,
+      "PayloadBytesRead": 320000
+    },
+    {
+      "Scenario": "tiny-5000",
+      "DegreeOfParallelism": 2,
+      "Repetition": 2,
+      "ZipBytes": 900022,
+      "ElapsedMilliseconds": 35.2902,
+      "ProcessCpuMilliseconds": 69.349,
+      "AllocatedBytes": 13111800,
+      "GcCollections": [
+        2,
+        0,
+        0
+      ],
+      "FilesRead": 5000,
+      "PayloadBytesRead": 320000
+    },
+    {
+      "Scenario": "tiny-5000",
+      "DegreeOfParallelism": 1,
+      "Repetition": 2,
+      "ZipBytes": 900022,
+      "ElapsedMilliseconds": 34.4934,
+      "ProcessCpuMilliseconds": 78.393,
+      "AllocatedBytes": 5701376,
+      "GcCollections": [
+        0,
+        0,
+        0
+      ],
+      "FilesRead": 5000,
+      "PayloadBytesRead": 320000
+    },
+    {
+      "Scenario": "tiny-5000",
+      "DegreeOfParallelism": 1,
+      "Repetition": 3,
+      "ZipBytes": 900022,
+      "ElapsedMilliseconds": 42.9412,
+      "ProcessCpuMilliseconds": 91.684,
+      "AllocatedBytes": 5702856,
+      "GcCollections": [
+        1,
+        0,
+        0
+      ],
+      "FilesRead": 5000,
+      "PayloadBytesRead": 320000
+    },
+    {
+      "Scenario": "tiny-5000",
+      "DegreeOfParallelism": 2,
+      "Repetition": 3,
+      "ZipBytes": 900022,
+      "ElapsedMilliseconds": 40.2793,
+      "ProcessCpuMilliseconds": 109.782,
+      "AllocatedBytes": 13113024,
+      "GcCollections": [
+        1,
+        0,
+        0
+      ],
+      "FilesRead": 5000,
+      "PayloadBytesRead": 320000
+    },
+    {
+      "Scenario": "tiny-5000",
+      "DegreeOfParallelism": 4,
+      "Repetition": 3,
+      "ZipBytes": 900022,
+      "ElapsedMilliseconds": 38.6224,
+      "ProcessCpuMilliseconds": 108.558,
+      "AllocatedBytes": 20394280,
+      "GcCollections": [
+        3,
+        1,
+        0
+      ],
+      "FilesRead": 5000,
+      "PayloadBytesRead": 320000
+    },
+    {
+      "Scenario": "tiny-5000",
+      "DegreeOfParallelism": 8,
+      "Repetition": 3,
+      "ZipBytes": 900022,
+      "ElapsedMilliseconds": 49.0773,
+      "ProcessCpuMilliseconds": 142.654,
+      "AllocatedBytes": 34963456,
+      "GcCollections": [
+        6,
+        3,
+        1
+      ],
+      "FilesRead": 5000,
+      "PayloadBytesRead": 320000
+    },
+    {
+      "Scenario": "compressible",
+      "DegreeOfParallelism": 1,
+      "Repetition": 1,
+      "ZipBytes": 127318,
+      "ElapsedMilliseconds": 2.8415,
+      "ProcessCpuMilliseconds": 4.426,
+      "AllocatedBytes": 230696,
+      "GcCollections": [
+        0,
+        0,
+        0
+      ],
+      "FilesRead": 64,
+      "PayloadBytesRead": 16777216
+    },
+    {
+      "Scenario": "compressible",
+      "DegreeOfParallelism": 2,
+      "Repetition": 1,
+      "ZipBytes": 127318,
+      "ElapsedMilliseconds": 1.3942,
+      "ProcessCpuMilliseconds": 2.894,
+      "AllocatedBytes": 589664,
+      "GcCollections": [
+        0,
+        0,
+        0
+      ],
+      "FilesRead": 64,
+      "PayloadBytesRead": 16777216
+    },
+    {
+      "Scenario": "compressible",
+      "DegreeOfParallelism": 4,
+      "Repetition": 1,
+      "ZipBytes": 127318,
+      "ElapsedMilliseconds": 0.9196,
+      "ProcessCpuMilliseconds": 3.107,
+      "AllocatedBytes": 955720,
+      "GcCollections": [
+        0,
+        0,
+        0
+      ],
+      "FilesRead": 64,
+      "PayloadBytesRead": 16777216
+    },
+    {
+      "Scenario": "compressible",
+      "DegreeOfParallelism": 8,
+      "Repetition": 1,
+      "ZipBytes": 127318,
+      "ElapsedMilliseconds": 1.5771,
+      "ProcessCpuMilliseconds": 1.603,
+      "AllocatedBytes": 1324288,
+      "GcCollections": [
+        0,
+        0,
+        0
+      ],
+      "FilesRead": 64,
+      "PayloadBytesRead": 16777216
+    },
+    {
+      "Scenario": "compressible",
+      "DegreeOfParallelism": 8,
+      "Repetition": 2,
+      "ZipBytes": 127318,
+      "ElapsedMilliseconds": 1.5783,
+      "ProcessCpuMilliseconds": 1.602,
+      "AllocatedBytes": 1324288,
+      "GcCollections": [
+        0,
+        0,
+        0
+      ],
+      "FilesRead": 64,
+      "PayloadBytesRead": 16777216
+    },
+    {
+      "Scenario": "compressible",
+      "DegreeOfParallelism": 4,
+      "Repetition": 2,
+      "ZipBytes": 127318,
+      "ElapsedMilliseconds": 0.9851,
+      "ProcessCpuMilliseconds": 1.933,
+      "AllocatedBytes": 892048,
+      "GcCollections": [
+        0,
+        0,
+        0
+      ],
+      "FilesRead": 64,
+      "PayloadBytesRead": 16777216
+    },
+    {
+      "Scenario": "compressible",
+      "DegreeOfParallelism": 2,
+      "Repetition": 2,
+      "ZipBytes": 127318,
+      "ElapsedMilliseconds": 0.9714,
+      "ProcessCpuMilliseconds": 2.045,
+      "AllocatedBytes": 581448,
+      "GcCollections": [
+        0,
+        0,
+        0
+      ],
+      "FilesRead": 64,
+      "PayloadBytesRead": 16777216
+    },
+    {
+      "Scenario": "compressible",
+      "DegreeOfParallelism": 1,
+      "Repetition": 2,
+      "ZipBytes": 127318,
+      "ElapsedMilliseconds": 1.8087,
+      "ProcessCpuMilliseconds": 3.445,
+      "AllocatedBytes": 222216,
+      "GcCollections": [
+        0,
+        0,
+        0
+      ],
+      "FilesRead": 64,
+      "PayloadBytesRead": 16777216
+    },
+    {
+      "Scenario": "compressible",
+      "DegreeOfParallelism": 1,
+      "Repetition": 3,
+      "ZipBytes": 127318,
+      "ElapsedMilliseconds": 1.6904,
+      "ProcessCpuMilliseconds": 3.317,
+      "AllocatedBytes": 222216,
+      "GcCollections": [
+        0,
+        0,
+        0
+      ],
+      "FilesRead": 64,
+      "PayloadBytesRead": 16777216
+    },
+    {
+      "Scenario": "compressible",
+      "DegreeOfParallelism": 2,
+      "Repetition": 3,
+      "ZipBytes": 127318,
+      "ElapsedMilliseconds": 0.9319,
+      "ProcessCpuMilliseconds": 1.9,
+      "AllocatedBytes": 581448,
+      "GcCollections": [
+        0,
+        0,
+        0
+      ],
+      "FilesRead": 64,
+      "PayloadBytesRead": 16777216
+    },
+    {
+      "Scenario": "compressible",
+      "DegreeOfParallelism": 4,
+      "Repetition": 3,
+      "ZipBytes": 127318,
+      "ElapsedMilliseconds": 0.7122,
+      "ProcessCpuMilliseconds": 2.593,
+      "AllocatedBytes": 947504,
+      "GcCollections": [
+        0,
+        0,
+        0
+      ],
+      "FilesRead": 64,
+      "PayloadBytesRead": 16777216
+    },
+    {
+      "Scenario": "compressible",
+      "DegreeOfParallelism": 8,
+      "Repetition": 3,
+      "ZipBytes": 127318,
+      "ElapsedMilliseconds": 1.228,
+      "ProcessCpuMilliseconds": 4.944,
+      "AllocatedBytes": 1615944,
+      "GcCollections": [
+        0,
+        0,
+        0
+      ],
+      "FilesRead": 64,
+      "PayloadBytesRead": 16777216
+    },
+    {
+      "Scenario": "random",
+      "DegreeOfParallelism": 1,
+      "Repetition": 1,
+      "ZipBytes": 16789910,
+      "ElapsedMilliseconds": 10.0757,
+      "ProcessCpuMilliseconds": 19.691,
+      "AllocatedBytes": 285904,
+      "GcCollections": [
+        0,
+        0,
+        0
+      ],
+      "FilesRead": 64,
+      "PayloadBytesRead": 16777216
+    },
+    {
+      "Scenario": "random",
+      "DegreeOfParallelism": 2,
+      "Repetition": 1,
+      "ZipBytes": 16789910,
+      "ElapsedMilliseconds": 4.7205,
+      "ProcessCpuMilliseconds": 11.493,
+      "AllocatedBytes": 628752,
+      "GcCollections": [
+        0,
+        0,
+        0
+      ],
+      "FilesRead": 64,
+      "PayloadBytesRead": 16777216
+    },
+    {
+      "Scenario": "random",
+      "DegreeOfParallelism": 4,
+      "Repetition": 1,
+      "ZipBytes": 16789910,
+      "ElapsedMilliseconds": 3.085,
+      "ProcessCpuMilliseconds": 11.76,
+      "AllocatedBytes": 987568,
+      "GcCollections": [
+        0,
+        0,
+        0
+      ],
+      "FilesRead": 64,
+      "PayloadBytesRead": 16777216
+    },
+    {
+      "Scenario": "random",
+      "DegreeOfParallelism": 8,
+      "Repetition": 1,
+      "ZipBytes": 16789910,
+      "ElapsedMilliseconds": 2.57,
+      "ProcessCpuMilliseconds": 17.852,
+      "AllocatedBytes": 1705264,
+      "GcCollections": [
+        0,
+        0,
+        0
+      ],
+      "FilesRead": 64,
+      "PayloadBytesRead": 16777216
+    },
+    {
+      "Scenario": "random",
+      "DegreeOfParallelism": 8,
+      "Repetition": 2,
+      "ZipBytes": 16789910,
+      "ElapsedMilliseconds": 3.118,
+      "ProcessCpuMilliseconds": 11.669,
+      "AllocatedBytes": 1560736,
+      "GcCollections": [
+        0,
+        0,
+        0
+      ],
+      "FilesRead": 64,
+      "PayloadBytesRead": 16777216
+    },
+    {
+      "Scenario": "random",
+      "DegreeOfParallelism": 4,
+      "Repetition": 2,
+      "ZipBytes": 16789910,
+      "ElapsedMilliseconds": 4.0836,
+      "ProcessCpuMilliseconds": 13.434,
+      "AllocatedBytes": 987568,
+      "GcCollections": [
+        0,
+        0,
+        0
+      ],
+      "FilesRead": 64,
+      "PayloadBytesRead": 16777216
+    },
+    {
+      "Scenario": "random",
+      "DegreeOfParallelism": 2,
+      "Repetition": 2,
+      "ZipBytes": 16789910,
+      "ElapsedMilliseconds": 4.2039,
+      "ProcessCpuMilliseconds": 8.787,
+      "AllocatedBytes": 628536,
+      "GcCollections": [
+        0,
+        0,
+        0
+      ],
+      "FilesRead": 64,
+      "PayloadBytesRead": 16777216
+    },
+    {
+      "Scenario": "random",
+      "DegreeOfParallelism": 1,
+      "Repetition": 2,
+      "ZipBytes": 16789910,
+      "ElapsedMilliseconds": 7.6995,
+      "ProcessCpuMilliseconds": 13.389,
+      "AllocatedBytes": 275608,
+      "GcCollections": [
+        0,
+        0,
+        0
+      ],
+      "FilesRead": 64,
+      "PayloadBytesRead": 16777216
+    },
+    {
+      "Scenario": "random",
+      "DegreeOfParallelism": 1,
+      "Repetition": 3,
+      "ZipBytes": 16789910,
+      "ElapsedMilliseconds": 9.1563,
+      "ProcessCpuMilliseconds": 16.101,
+      "AllocatedBytes": 276712,
+      "GcCollections": [
+        0,
+        0,
+        0
+      ],
+      "FilesRead": 64,
+      "PayloadBytesRead": 16777216
+    },
+    {
+      "Scenario": "random",
+      "DegreeOfParallelism": 2,
+      "Repetition": 3,
+      "ZipBytes": 16789910,
+      "ElapsedMilliseconds": 5.8454,
+      "ProcessCpuMilliseconds": 16.383,
+      "AllocatedBytes": 628720,
+      "GcCollections": [
+        0,
+        0,
+        0
+      ],
+      "FilesRead": 64,
+      "PayloadBytesRead": 16777216
+    },
+    {
+      "Scenario": "random",
+      "DegreeOfParallelism": 4,
+      "Repetition": 3,
+      "ZipBytes": 16789910,
+      "ElapsedMilliseconds": 3.0425,
+      "ProcessCpuMilliseconds": 15.128,
+      "AllocatedBytes": 987752,
+      "GcCollections": [
+        0,
+        0,
+        0
+      ],
+      "FilesRead": 64,
+      "PayloadBytesRead": 16777216
+    },
+    {
+      "Scenario": "random",
+      "DegreeOfParallelism": 8,
+      "Repetition": 3,
+      "ZipBytes": 16789910,
+      "ElapsedMilliseconds": 2.5194,
+      "ProcessCpuMilliseconds": 17.087,
+      "AllocatedBytes": 1705264,
+      "GcCollections": [
+        0,
+        0,
+        0
+      ],
+      "FilesRead": 64,
+      "PayloadBytesRead": 16777216
+    },
+    {
+      "Scenario": "delayed",
+      "DegreeOfParallelism": 1,
+      "Repetition": 1,
+      "ZipBytes": 45622,
+      "ElapsedMilliseconds": 819.0238,
+      "ProcessCpuMilliseconds": 473.994,
+      "AllocatedBytes": 525000,
+      "GcCollections": [
+        0,
+        0,
+        0
+      ],
+      "FilesRead": 200,
+      "PayloadBytesRead": 819200
+    },
+    {
+      "Scenario": "delayed",
+      "DegreeOfParallelism": 2,
+      "Repetition": 1,
+      "ZipBytes": 45622,
+      "ElapsedMilliseconds": 398.7498,
+      "ProcessCpuMilliseconds": 60.304,
+      "AllocatedBytes": 1037376,
+      "GcCollections": [
+        0,
+        0,
+        0
+      ],
+      "FilesRead": 200,
+      "PayloadBytesRead": 819200
+    },
+    {
+      "Scenario": "delayed",
+      "DegreeOfParallelism": 4,
+      "Repetition": 1,
+      "ZipBytes": 45622,
+      "ElapsedMilliseconds": 203.8039,
+      "ProcessCpuMilliseconds": 208.307,
+      "AllocatedBytes": 1596560,
+      "GcCollections": [
+        0,
+        0,
+        0
+      ],
+      "FilesRead": 200,
+      "PayloadBytesRead": 819200
+    },
+    {
+      "Scenario": "delayed",
+      "DegreeOfParallelism": 8,
+      "Repetition": 1,
+      "ZipBytes": 45622,
+      "ElapsedMilliseconds": 98.7385,
+      "ProcessCpuMilliseconds": 14.569,
+      "AllocatedBytes": 2928432,
+      "GcCollections": [
+        0,
+        0,
+        0
+      ],
+      "FilesRead": 200,
+      "PayloadBytesRead": 819200
+    },
+    {
+      "Scenario": "delayed",
+      "DegreeOfParallelism": 8,
+      "Repetition": 2,
+      "ZipBytes": 45622,
+      "ElapsedMilliseconds": 100.191,
+      "ProcessCpuMilliseconds": 15.585,
+      "AllocatedBytes": 2714848,
+      "GcCollections": [
+        0,
+        0,
+        0
+      ],
+      "FilesRead": 200,
+      "PayloadBytesRead": 819200
+    },
+    {
+      "Scenario": "delayed",
+      "DegreeOfParallelism": 4,
+      "Repetition": 2,
+      "ZipBytes": 45622,
+      "ElapsedMilliseconds": 199.9454,
+      "ProcessCpuMilliseconds": 170.199,
+      "AllocatedBytes": 1596480,
+      "GcCollections": [
+        0,
+        0,
+        0
+      ],
+      "FilesRead": 200,
+      "PayloadBytesRead": 819200
+    },
+    {
+      "Scenario": "delayed",
+      "DegreeOfParallelism": 2,
+      "Repetition": 2,
+      "ZipBytes": 45622,
+      "ElapsedMilliseconds": 420.8238,
+      "ProcessCpuMilliseconds": 293.058,
+      "AllocatedBytes": 1037472,
+      "GcCollections": [
+        0,
+        0,
+        0
+      ],
+      "FilesRead": 200,
+      "PayloadBytesRead": 819200
+    },
+    {
+      "Scenario": "delayed",
+      "DegreeOfParallelism": 1,
+      "Repetition": 2,
+      "ZipBytes": 45622,
+      "ElapsedMilliseconds": 800.4867,
+      "ProcessCpuMilliseconds": 154.892,
+      "AllocatedBytes": 473456,
+      "GcCollections": [
+        0,
+        0,
+        0
+      ],
+      "FilesRead": 200,
+      "PayloadBytesRead": 819200
+    },
+    {
+      "Scenario": "delayed",
+      "DegreeOfParallelism": 1,
+      "Repetition": 3,
+      "ZipBytes": 45622,
+      "ElapsedMilliseconds": 804.4519,
+      "ProcessCpuMilliseconds": 165.343,
+      "AllocatedBytes": 473456,
+      "GcCollections": [
+        0,
+        0,
+        0
+      ],
+      "FilesRead": 200,
+      "PayloadBytesRead": 819200
+    },
+    {
+      "Scenario": "delayed",
+      "DegreeOfParallelism": 2,
+      "Repetition": 3,
+      "ZipBytes": 45622,
+      "ElapsedMilliseconds": 406.9856,
+      "ProcessCpuMilliseconds": 39.354,
+      "AllocatedBytes": 1037296,
+      "GcCollections": [
+        0,
+        0,
+        0
+      ],
+      "FilesRead": 200,
+      "PayloadBytesRead": 819200
+    },
+    {
+      "Scenario": "delayed",
+      "DegreeOfParallelism": 4,
+      "Repetition": 3,
+      "ZipBytes": 45622,
+      "ElapsedMilliseconds": 200.7193,
+      "ProcessCpuMilliseconds": 40.536,
+      "AllocatedBytes": 1596560,
+      "GcCollections": [
+        0,
+        0,
+        0
+      ],
+      "FilesRead": 200,
+      "PayloadBytesRead": 819200
+    },
+    {
+      "Scenario": "delayed",
+      "DegreeOfParallelism": 8,
+      "Repetition": 3,
+      "ZipBytes": 45622,
+      "ElapsedMilliseconds": 100.5774,
+      "ProcessCpuMilliseconds": 17.628,
+      "AllocatedBytes": 2714928,
+      "GcCollections": [
+        0,
+        0,
+        0
+      ],
+      "FilesRead": 200,
+      "PayloadBytesRead": 819200
+    }
+  ],
+  "provenance": {
+    "date": "2026-11-30",
+    "baseCommit": "3229584a368372ff4fed6486d502cf6ded28d809",
+    "source": "repair worktree with bounded archive workers",
+    "note": "Only the machine-specific absolute assembly location was shortened; all measured samples are unchanged.",
+    "streamingSourceSha256": "323fc3684ccacc39becdd3694a2f8045339d2cd6ec2d80ac2ceac61cd03d3564"
+  }
+}

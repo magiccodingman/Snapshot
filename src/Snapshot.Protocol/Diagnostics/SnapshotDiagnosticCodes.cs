@@ -26,6 +26,9 @@ public static class SnapshotDiagnosticCodes
     public const string HtmlMetadataPreserved = "PROCESS103";
     public const string ProcessingInvalid = "PROCESS201";
     public const string DuplicateEtag = "HOST001";
+    public const string HostedContentInvalid = "HOST002";
+    public const string HostedContentMismatch = "HOST003";
+    public const string HostedRequestFailed = "HOST004";
     public const string BrowserFailure = "BROWSER001";
     public const string BrowserInstallFailure = "BROWSER002";
 }

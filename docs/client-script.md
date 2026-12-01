@@ -40,3 +40,13 @@ The executor can override the timeout for an individual route.
 Render `<snapshot-ready>` only after the page content and metadata are final. The client marks the current readiness signal consumed before soft navigation and waits for a fresh unprocessed signal.
 
 The client uses both a mutation observer and lightweight polling so framework rendering behavior cannot silently suppress readiness detection.
+
+## Snapshot navigation and metadata
+
+Generated `snapshot:route` metadata and `data-snapshot-route` contain the escaped URL pathname. Logical manifest paths remain decoded. The executor decodes each captured path segment exactly once for route identity, rejects malformed percent escapes and encoded separators, and navigates with an escaped pathname. A path such as `/a%23b%3Fc%25d` stays a path instead of becoming a fragment or query.
+
+A synchronous client in the head waits for `DOMContentLoaded` before reading generated site-version metadata. Canonical route restoration and stale-version or force-origin recovery preserve the visitor's search parameters and fragment through the original loader. Query parameters remain visitor state; builds still do not create distinct snapshots for query-string routes.
+
+The exact fresh readiness element selected for capture supplies the route metadata. All readiness wrappers, including consumed wrappers retained by an SPA, are removed from the snapshot copy. A consumed wrapper cannot supply metadata for a later route.
+
+`npm test` includes DOM-based tests of generated head-script output, force-origin, query/fragment recovery, stale readiness, escaped paths, and invalid route inputs. The version-recovery URL test uses the unchanged client with a real jsdom DOM/history and an instrumented location boundary because jsdom does not implement full document navigation.

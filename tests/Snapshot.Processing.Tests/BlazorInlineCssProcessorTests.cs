@@ -156,6 +156,55 @@ public sealed class BlazorInlineCssProcessorTests
         Assert.Contains("article 1", processedCss, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(".label::before { content: \"<!--!-->\"; }")]
+    [InlineData("<!--!-->.label::before { content: \"<!--!-->\"; }")]
+    [InlineData(".label::before { content: 'say \\\'<!--!-->\\\''; }")]
+    public async Task Marker_text_inside_css_strings_is_preserved(string css)
+    {
+        var result = await SnapshotProcessorFactory.Create(CreateCssOnlyOptions())
+            .ProcessAsync(new SnapshotProcessingContext(SnapshotRoute.Parse("/docs"), CreateHtml("/docs", css)));
+
+        var processedCss = new HtmlParser().ParseDocument(result.Html).QuerySelector("style")!.TextContent;
+        Assert.Contains("<!--!-->", processedCss, StringComparison.Ordinal);
+        Assert.Contains("content:", processedCss, StringComparison.Ordinal);
+        Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Code == SnapshotDiagnosticCodes.InlineCssPreserved);
+    }
+
+    [Fact]
+    public async Task Heading_repair_preserves_matching_text_in_strings_and_important_comments()
+    {
+        const string css = """
+            <!--!-->
+            /*! keep <!--!--> and h 1 { exactly */
+            .hero::before { content: "h 1 { <!--!-->"; }
+            [data-label="h 1 {"] { color: red; }
+            .hero h 1 { color: blue; }
+            """;
+
+        var result = await SnapshotProcessorFactory.Create(CreateCssOnlyOptions())
+            .ProcessAsync(new SnapshotProcessingContext(SnapshotRoute.Parse("/docs"), CreateHtml("/docs", css)));
+
+        var processedCss = new HtmlParser().ParseDocument(result.Html).QuerySelector("style")!.TextContent;
+        Assert.Contains("keep <!--!--> and h 1 { exactly", processedCss, StringComparison.Ordinal);
+        Assert.Contains("\"h 1 { <!--!-->\"", processedCss, StringComparison.Ordinal);
+        Assert.Contains("data-label=\"h 1 {\"", processedCss, StringComparison.Ordinal);
+        Assert.Contains(".hero h1", processedCss, StringComparison.Ordinal);
+        Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Code == SnapshotDiagnosticCodes.InlineCssPreserved);
+    }
+
+    [Theory]
+    [InlineData(".card { --literal: <!--!-->; }")]
+    [InlineData(".card { background-image: url(image<!--!-->.svg); }")]
+    public async Task Marker_text_in_declaration_values_is_not_removed_as_a_render_marker(string css)
+    {
+        var result = await SnapshotProcessorFactory.Create(CreateCssOnlyOptions())
+            .ProcessAsync(new SnapshotProcessingContext(SnapshotRoute.Parse("/docs"), CreateHtml("/docs", css)));
+
+        var processedCss = new HtmlParser().ParseDocument(result.Html).QuerySelector("style")!.TextContent;
+        Assert.Contains("<!--!-->", processedCss, StringComparison.Ordinal);
+    }
+
     private static SnapshotProcessingOptions CreateCssOnlyOptions() => new()
     {
         MinifyHtml = false,

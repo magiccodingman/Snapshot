@@ -168,14 +168,14 @@ public sealed class RenderingMetadataTests
                 CancellationToken.None);
 
             Assert.DoesNotContain(result.Diagnostics, static diagnostic => diagnostic.Severity == SnapshotDiagnosticSeverity.Error);
-            var pages = XDocument.Parse(System.Text.Encoding.UTF8.GetString(result.Entries["sitemap-pages.xml"]));
+            var pages = LoadSitemap(result.Entries["sitemap-pages.xml"]);
             var pageRepresentations = pages.Descendants()
                 .Where(element => element.Name.NamespaceName == SnapshotRepresentationMetadata.XmlNamespaceUri && element.Name.LocalName == "representation")
                 .ToArray();
             Assert.Equal(2, pageRepresentations.Length);
             Assert.All(pageRepresentations, static element => Assert.Equal("static-prerendered", element.Value));
 
-            var mixed = XDocument.Parse(System.Text.Encoding.UTF8.GetString(result.Entries["sitemap-mixed.xml"]));
+            var mixed = LoadSitemap(result.Entries["sitemap-mixed.xml"]);
             Assert.Equal(1, mixed.Descendants().Count(element =>
                 element.Name.NamespaceName == SnapshotRepresentationMetadata.XmlNamespaceUri &&
                 element.Name.LocalName == "representation" &&
@@ -185,7 +185,7 @@ public sealed class RenderingMetadataTests
                 element.Name.LocalName == "representation" &&
                 element.Value == SnapshotRepresentationMetadata.ClientRendered));
 
-            var index = XDocument.Parse(System.Text.Encoding.UTF8.GetString(result.Entries["sitemap-index.xml"]));
+            var index = LoadSitemap(result.Entries["sitemap-index.xml"]);
             var sitemapEntries = index.Root!.Elements().Where(static element => element.Name.LocalName == "sitemap").ToArray();
             Assert.Contains(sitemapEntries[0].Elements(), element =>
                 element.Name.NamespaceName == SnapshotRepresentationMetadata.XmlNamespaceUri &&
@@ -237,6 +237,173 @@ public sealed class RenderingMetadataTests
         {
             Directory.Delete(root, recursive: true);
         }
+    }
+
+    [Fact]
+    public async Task Missing_index_child_does_not_match_an_unrelated_sitemap_by_basename()
+    {
+        var root = CreateTempDirectory();
+        try
+        {
+            await WritePagesAsync(root, "pages.xml");
+            await File.WriteAllTextAsync(Path.Combine(root, "sitemap-index.xml"), """
+                <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+                  <sitemap><loc>https://example.test/missing/pages.xml</loc></sitemap>
+                </sitemapindex>
+                """);
+
+            var result = await SnapshotSitemapAnnotator.CreateAsync(root, [SnapshotRoute.Parse("/docs")]);
+
+            Assert.Contains("pages.xml", result.Entries.Keys);
+            Assert.DoesNotContain("sitemap-index.xml", result.Entries.Keys);
+            Assert.Contains(result.Diagnostics, diagnostic =>
+                diagnostic.Code == SnapshotDiagnosticCodes.SitemapInvalid &&
+                diagnostic.OutputPath == "sitemap-index.xml" &&
+                diagnostic.Message.Contains("missing/pages.xml", StringComparison.Ordinal));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData("../pages.xml")]
+    [InlineData("/pages.xml")]
+    [InlineData("https://example.test/pages.xml")]
+    public async Task Index_child_paths_resolve_exactly_relative_to_the_index_or_source_root(string location)
+    {
+        var root = CreateTempDirectory();
+        try
+        {
+            await WritePagesAsync(root, "pages.xml");
+            await WritePagesAsync(root, "maps/pages.xml", "/not-built");
+            await File.WriteAllTextAsync(Path.Combine(root, "maps", "sitemap-index.xml"), $"""
+                <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+                  <sitemap><loc>{location}</loc></sitemap>
+                </sitemapindex>
+                """);
+
+            var result = await SnapshotSitemapAnnotator.CreateAsync(root, [SnapshotRoute.Parse("/docs")]);
+
+            var index = LoadSitemap(result.Entries["maps/sitemap-index.xml"]);
+            Assert.Contains(index.Descendants(), static element =>
+                element.Name.NamespaceName == SnapshotRepresentationMetadata.XmlNamespaceUri &&
+                element.Name.LocalName == SnapshotRepresentationMetadata.RepresentationElementName &&
+                element.Value == SnapshotRepresentationMetadata.StaticPrerendered);
+            Assert.DoesNotContain(result.Diagnostics, static diagnostic => diagnostic.Code == SnapshotDiagnosticCodes.SitemapInvalid);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task Index_child_url_segments_are_decoded_once()
+    {
+        var root = CreateTempDirectory();
+        try
+        {
+            await WritePagesAsync(root, "special maps/literal%20.xml");
+            await File.WriteAllTextAsync(Path.Combine(root, "sitemap-index.xml"), """
+                <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+                  <sitemap><loc>/special%20maps/literal%2520.xml</loc></sitemap>
+                </sitemapindex>
+                """);
+
+            var result = await SnapshotSitemapAnnotator.CreateAsync(root, [SnapshotRoute.Parse("/docs")]);
+
+            Assert.Contains("sitemap-index.xml", result.Entries.Keys);
+            Assert.DoesNotContain(result.Diagnostics, static diagnostic => diagnostic.Code == SnapshotDiagnosticCodes.SitemapInvalid);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData("pages.xml?version=2")]
+    [InlineData("https://example.test/pages.xml#other")]
+    [InlineData("file:///pages.xml")]
+    [InlineData("../pages.xml")]
+    [InlineData("missing%2F../pages.xml")]
+    public async Task Ambiguous_or_unsupported_index_urls_do_not_create_aggregate_metadata(string location)
+    {
+        var root = CreateTempDirectory();
+        try
+        {
+            await WritePagesAsync(root, "pages.xml");
+            await File.WriteAllTextAsync(Path.Combine(root, "sitemap-index.xml"), $"""
+                <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+                  <sitemap><loc>{location}</loc></sitemap>
+                </sitemapindex>
+                """);
+
+            var result = await SnapshotSitemapAnnotator.CreateAsync(root, [SnapshotRoute.Parse("/docs")]);
+
+            Assert.DoesNotContain("sitemap-index.xml", result.Entries.Keys);
+            Assert.Contains(result.Diagnostics, static diagnostic => diagnostic.Code == SnapshotDiagnosticCodes.SitemapInvalid);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData("future-rendering-mode")]
+    [InlineData("")]
+    public async Task Unknown_index_representation_propagates_to_ancestor_indexes(string representation)
+    {
+        var root = CreateTempDirectory();
+        try
+        {
+            await WritePagesAsync(root, "pages.xml");
+            await File.WriteAllTextAsync(Path.Combine(root, "inner.xml"), $"""
+                <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+                              xmlns:render="{SnapshotRepresentationMetadata.XmlNamespaceUri}">
+                  <sitemap><loc>pages.xml</loc><render:representation>{representation}</render:representation></sitemap>
+                </sitemapindex>
+                """);
+            await File.WriteAllTextAsync(Path.Combine(root, "outer.xml"), """
+                <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+                  <sitemap><loc>inner.xml</loc></sitemap>
+                </sitemapindex>
+                """);
+
+            var result = await SnapshotSitemapAnnotator.CreateAsync(root, [SnapshotRoute.Parse("/docs")]);
+
+            Assert.Contains("pages.xml", result.Entries.Keys);
+            Assert.DoesNotContain("inner.xml", result.Entries.Keys);
+            Assert.DoesNotContain("outer.xml", result.Entries.Keys);
+            Assert.Contains(result.Diagnostics, static diagnostic =>
+                diagnostic.Code == SnapshotDiagnosticCodes.SitemapRepresentationInvalid && diagnostic.OutputPath == "inner.xml");
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    private static XDocument LoadSitemap(byte[] bytes)
+    {
+        // XDocument.Load consumes the encoding preamble; decoding UTF-8 into a
+        // string first would retain U+FEFF and is not equivalent XML input.
+        using var stream = new MemoryStream(bytes);
+        return XDocument.Load(stream);
+    }
+
+    private static async Task WritePagesAsync(string root, string relativePath, string route = "/docs")
+    {
+        var path = Path.Combine(root, relativePath.Replace('/', Path.DirectorySeparatorChar));
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        await File.WriteAllTextAsync(path, $"""
+            <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+              <url><loc>https://example.test{route}</loc></url>
+            </urlset>
+            """);
     }
 
     private static string CreateTempDirectory()

@@ -14,6 +14,7 @@
     <PlaywrightPlatform>none</PlaywrightPlatform>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Snapshot.Cli.Tests" />
     <ProjectReference Include="../Snapshot.Protocol/Snapshot.Protocol.csproj" />
     <ProjectReference Include="../Snapshot.Processing/Snapshot.Processing.csproj" />
     <ProjectReference Include="../Snapshot.Playwright/Snapshot.Playwright.csproj"

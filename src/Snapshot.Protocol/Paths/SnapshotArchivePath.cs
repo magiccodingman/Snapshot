@@ -13,7 +13,7 @@ public readonly record struct SnapshotArchivePath
 
     public static SnapshotArchivePath FromRoute(string route)
     {
-        var normalized = route.Trim();
+        var normalized = route;
         if (normalized == "/")
         {
             return new SnapshotArchivePath("index/index.html");

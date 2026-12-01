@@ -49,7 +49,13 @@ jobs:
       - name: Build
         run: dotnet build Snapshot.sln -c Release --no-restore --verbosity quiet
       - name: Test
-        run: dotnet test Snapshot.sln -c Release --no-build --filter "FullyQualifiedName!~SnapshotEndToEndTests" --verbosity quiet
+        run: dotnet test Snapshot.sln --settings eng/tests.runsettings --logger trx --results-directory artifacts/test-results -c Release --no-build --filter "FullyQualifiedName!~SnapshotEndToEndTests" --verbosity quiet
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: tests-${{ matrix.os }}
+          path: artifacts/test-results
       - name: Pack
         if: matrix.os == 'ubuntu-latest'
         shell: pwsh
@@ -152,4 +158,10 @@ jobs:
       - name: Run browser tests
         env:
           SNAPSHOT_E2E: '1'
-        run: dotnet test tests/Snapshot.EndToEndTests/Snapshot.EndToEndTests.csproj -c Release --no-build --verbosity quiet
+        run: dotnet test tests/Snapshot.EndToEndTests/Snapshot.EndToEndTests.csproj --settings eng/tests.runsettings --logger trx --results-directory artifacts/browser-test-results -c Release --no-build --verbosity quiet
+      - name: Upload browser test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-test-results
+          path: artifacts/browser-test-results
