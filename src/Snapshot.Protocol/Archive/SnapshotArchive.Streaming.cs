@@ -52,19 +52,33 @@ public sealed partial class SnapshotArchive
             files.Add(file);
         }
 
-        await Parallel.ForEachAsync(
-            files,
+        // ZipArchive loads the entire central directory when an entry is first read.
+        // Reopening it for every entry makes metadata work quadratic in the file count.
+        // Each bounded worker owns an independent seek stream and reuses its archive.
+        var workerCount = Math.Min(options.DegreeOfParallelism, files.Count);
+        var nextFile = -1;
+        await Parallel.ForAsync(
+            0,
+            workerCount,
             new ParallelOptions { CancellationToken = cancellationToken, MaxDegreeOfParallelism = options.DegreeOfParallelism },
-            async (file, token) =>
+            async (_, token) =>
             {
                 await using var independent = await OpenAsync(_artifactPath, token).ConfigureAwait(false);
-                await using var content = await independent.OpenFileAsync(file.Path, token).ConfigureAwait(false);
-                await handler(new SnapshotFileStreamContext
+                while (true)
                 {
-                    File = file,
-                    Content = content,
-                    CancellationToken = token
-                }).ConfigureAwait(false);
+                    token.ThrowIfCancellationRequested();
+                    var index = Interlocked.Increment(ref nextFile);
+                    if (index >= files.Count) break;
+
+                    var file = files[index];
+                    await using var content = await independent.OpenFileAsync(file.Path, token).ConfigureAwait(false);
+                    await handler(new SnapshotFileStreamContext
+                    {
+                        File = file,
+                        Content = content,
+                        CancellationToken = token
+                    }).ConfigureAwait(false);
+                }
             }).ConfigureAwait(false);
     }
 

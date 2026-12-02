@@ -55,18 +55,21 @@ Processing removes representational waste. It is not an application bundler or c
 
 Default transformations:
 
-- collapse safe HTML text-node whitespace through the parsed AngleSharp DOM
+- serialize HTML through the parsed AngleSharp DOM without adding pretty-print whitespace
+- preserve all parsed text-node content, including ordinary indentation and Unicode spaces
 - remove ordinary HTML comments through the DOM
 - preserve conditional, crawler-control, and Snapshot Protocol comments
 - compact valid inline JSON and JSON-LD
 - compact inline `<style>` content with conservative NUglify CSS settings
 
-The HTML phase does not send the complete page through a second minifier parser. It mutates only ordinary text and comment nodes in the already-parsed DOM, and skips whitespace-sensitive subtrees entirely.
+The HTML phase removes eligible comment nodes in the already-parsed DOM. It does not collapse text-node whitespace: any element can inherit `white-space` from an inline, class-based, external, or later-loaded stylesheet. A tag-only allowlist cannot establish that a text change is safe. Non-breaking spaces, narrow non-breaking spaces, and other Unicode separators retain their identity.
+
+`MinifyHtml` enables conservative HTML serialization and verification; it does not opt into text collapsing. Comment removal, JSON compaction, and CSS compaction remain independently configurable. Useful size reductions come from those transformations without assuming the application's computed styles.
 
 The processor never:
 
 - minifies JavaScript
-- changes content inside `script`, `style`, `pre`, `textarea`, `template`, `code`, SVG, MathML, or legacy preformatted elements during HTML whitespace processing
+- rewrites text content during the HTML phase, including ordinary elements and whitespace-sensitive subtrees
 - renames variables, properties, selectors, keyframes, or custom properties
 - combines or splits files
 - rewrites filenames or asset references
@@ -83,11 +86,13 @@ HTML verification compares:
 - complete inline script contents
 - complete inline style contents after the explicit CSS phase
 - whitespace-sensitive content, including `pre`, `textarea`, `template`, `code`, SVG, and MathML
-- normalized visible body text
+- exact document text, including title/body whitespace and non-ASCII separators
 
 If the processor cannot prove that the transformed document preserves these invariants, it keeps the valid pre-minified HTML form and emits a warning identifying which protected category changed.
 
 CSS blocks are parsed/minified and then parsed again. A block that reports an error is preserved unchanged while the rest of the snapshot continues processing. This fallback is informational rather than a build failure, and the diagnostic includes the parser detail returned by NUglify.
+
+The default CSS wrapper recognizes empty Blazor render markers only between rules. The same bytes inside strings, important comments, attribute selectors, URLs, or declaration values are preserved as CSS content. A narrowly recognized split heading selector can be repaired after a parse failure; the repair scanner excludes strings, comments, attribute values, function arguments, and declarations. Unknown CSS contexts fall back conservatively.
 
 ## CLI configuration
 
@@ -156,6 +161,8 @@ var result = await processor.ProcessAsync(
 ```
 
 Archive processing validates the input, streams entries into a new ZIP, rewrites only manifested snapshot entries, regenerates their hashes and lengths, writes a new manifest, validates the result, and only then publishes the destination artifact.
+
+Processed snapshots are not guaranteed to be smaller: adding required representation metadata can outweigh comment or JSON compaction on a small page. Reported byte counts describe the actual output, and integrity checks validate the new hashes and lengths.
 
 ZIP entries are not edited in place. This makes failures atomic and keeps the archive processor reusable for CLI, server, desktop, and future browser-backed storage implementations.
 

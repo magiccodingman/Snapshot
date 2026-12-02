@@ -11,6 +11,10 @@ public sealed class SnapshotProcessingOptions
 {
     public bool Enabled { get; set; } = true;
 
+    /// <summary>
+    /// Enables conservative HTML serialization and verification. Parsed text nodes
+    /// are preserved exactly because their whitespace can be significant under CSS.
+    /// </summary>
     public bool MinifyHtml { get; set; } = true;
 
     public bool RemoveHtmlComments { get; set; } = true;

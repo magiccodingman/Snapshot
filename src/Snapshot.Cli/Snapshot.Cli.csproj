@@ -5,7 +5,7 @@
     <AssemblyName>Snapshot.Cli</AssemblyName>
     <RootNamespace>Snapshot.Cli</RootNamespace>
     <PackageId>Snapshot.Cli</PackageId>
-    <PackageVersion>$(SnapshotPackageVersion)</PackageVersion>
+    <PackageVersion>$(SnapshotCliPackageVersion)</PackageVersion>
     <Description>Cross-platform command-line tool for building, inspecting, extracting, validating, and safely processing Snapshot Protocol ZIP artifacts.</Description>
     <PackageTags>snapshot;cli;playwright;spa;wasm;seo;zip;minify</PackageTags>
     <IsPackable>true</IsPackable>
@@ -14,6 +14,7 @@
     <PlaywrightPlatform>none</PlaywrightPlatform>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Snapshot.Cli.Tests" />
     <ProjectReference Include="../Snapshot.Protocol/Snapshot.Protocol.csproj" />
     <ProjectReference Include="../Snapshot.Processing/Snapshot.Processing.csproj" />
     <ProjectReference Include="../Snapshot.Playwright/Snapshot.Playwright.csproj"

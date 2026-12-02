@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <SnapshotProtocolProject Condition="'$(SnapshotProtocolProject)' == ''">$(MSBuildThisFileDirectory)../../../src/Snapshot.Protocol/Snapshot.Protocol.csproj</SnapshotProtocolProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(SnapshotProtocolProject)" />
+  </ItemGroup>
+</Project>

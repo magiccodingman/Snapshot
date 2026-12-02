@@ -1,3 +1,5 @@
+using AngleSharp.Html.Dom;
+using AngleSharp.Html.Parser;
 using Snapshot.Protocol.Archive;
 using Snapshot.Protocol.Diagnostics;
 using Snapshot.Protocol.Manifest;
@@ -42,7 +44,10 @@ public sealed class SnapshotArchiveValidator
             }
 
             var html = await archive.ReadTextAsync(route.OutputPath.Value, cancellationToken: cancellationToken).ConfigureAwait(false);
-            if (html.Contains($"<{SnapshotProtocolConstants.ReadyElementName}", StringComparison.OrdinalIgnoreCase))
+            var document = new HtmlParser().ParseDocument(html);
+            // The page retains its application scripts. Their templates and comments
+            // can mention protocol tags without containing any live HTML elements.
+            if (document.QuerySelector(SnapshotProtocolConstants.ReadyElementName) is not null)
             {
                 diagnostics.Add(new SnapshotDiagnostic(
                     SnapshotDiagnosticCodes.SnapshotInvalid,
@@ -52,8 +57,10 @@ public sealed class SnapshotArchiveValidator
                     OutputPath: route.OutputPath.Value));
             }
 
-            if (!html.Contains($"name=\"{SnapshotProtocolConstants.RouteMetaName}\"", StringComparison.OrdinalIgnoreCase) &&
-                !html.Contains($"name='{SnapshotProtocolConstants.RouteMetaName}'", StringComparison.OrdinalIgnoreCase))
+            var hasRouteMetadata = document.Head?.QuerySelectorAll("meta")
+                .OfType<IHtmlMetaElement>()
+                .Any(meta => string.Equals(meta.Name, SnapshotProtocolConstants.RouteMetaName, StringComparison.OrdinalIgnoreCase)) == true;
+            if (!hasRouteMetadata)
             {
                 diagnostics.Add(new SnapshotDiagnostic(
                     SnapshotDiagnosticCodes.SnapshotInvalid,
@@ -63,8 +70,10 @@ public sealed class SnapshotArchiveValidator
                     OutputPath: route.OutputPath.Value));
             }
 
-            if (!html.Contains("rel=\"canonical\"", StringComparison.OrdinalIgnoreCase) &&
-                !html.Contains("rel='canonical'", StringComparison.OrdinalIgnoreCase))
+            var hasCanonicalLink = document.Head?.QuerySelectorAll("link")
+                .OfType<IHtmlLinkElement>()
+                .Any(link => link.RelationList.Any(relation => string.Equals(relation, "canonical", StringComparison.OrdinalIgnoreCase))) == true;
+            if (!hasCanonicalLink)
             {
                 diagnostics.Add(new SnapshotDiagnostic(
                     SnapshotDiagnosticCodes.SnapshotMissingCanonical,

@@ -1,0 +1,373 @@
+{
+  "environment": {
+    "runtime": ".NET 10.0.15",
+    "os": "Debian GNU/Linux 13 (trixie)",
+    "architecture": "X64",
+    "logicalProcessors": 9,
+    "cache": "Warm local filesystem; fixtures created before measurement",
+    "timing": "Complete SnapshotEngine.BuildAsync including copy, compression, hashing and archive validation; browser rendering is a deterministic in-process fixture",
+    "repetitions": 3
+  },
+  "samples": [
+    {
+      "Scenario": "text",
+      "Compression": "SmallestSize",
+      "Repetition": 1,
+      "SourceBytes": 2097309,
+      "ZipBytes": 9062,
+      "ElapsedMilliseconds": 10.1452,
+      "ManifestEntryCount": 6,
+      "ManifestedPayloadBytes": 2097595
+    },
+    {
+      "Scenario": "text",
+      "Compression": "Optimal",
+      "Repetition": 1,
+      "SourceBytes": 2097309,
+      "ZipBytes": 16239,
+      "ElapsedMilliseconds": 7.885,
+      "ManifestEntryCount": 6,
+      "ManifestedPayloadBytes": 2097595
+    },
+    {
+      "Scenario": "text",
+      "Compression": "Fastest",
+      "Repetition": 1,
+      "SourceBytes": 2097309,
+      "ZipBytes": 28317,
+      "ElapsedMilliseconds": 5.5015,
+      "ManifestEntryCount": 6,
+      "ManifestedPayloadBytes": 2097595
+    },
+    {
+      "Scenario": "text",
+      "Compression": "NoCompression",
+      "Repetition": 1,
+      "SourceBytes": 2097309,
+      "ZipBytes": 2099930,
+      "ElapsedMilliseconds": 13.7246,
+      "ManifestEntryCount": 6,
+      "ManifestedPayloadBytes": 2097595
+    },
+    {
+      "Scenario": "text",
+      "Compression": "NoCompression",
+      "Repetition": 2,
+      "SourceBytes": 2097309,
+      "ZipBytes": 2099931,
+      "ElapsedMilliseconds": 6.792,
+      "ManifestEntryCount": 6,
+      "ManifestedPayloadBytes": 2097595
+    },
+    {
+      "Scenario": "text",
+      "Compression": "Fastest",
+      "Repetition": 2,
+      "SourceBytes": 2097309,
+      "ZipBytes": 28319,
+      "ElapsedMilliseconds": 5.6431,
+      "ManifestEntryCount": 6,
+      "ManifestedPayloadBytes": 2097595
+    },
+    {
+      "Scenario": "text",
+      "Compression": "Optimal",
+      "Repetition": 2,
+      "SourceBytes": 2097309,
+      "ZipBytes": 16239,
+      "ElapsedMilliseconds": 4.9463,
+      "ManifestEntryCount": 6,
+      "ManifestedPayloadBytes": 2097595
+    },
+    {
+      "Scenario": "text",
+      "Compression": "SmallestSize",
+      "Repetition": 2,
+      "SourceBytes": 2097309,
+      "ZipBytes": 9061,
+      "ElapsedMilliseconds": 8.3589,
+      "ManifestEntryCount": 6,
+      "ManifestedPayloadBytes": 2097595
+    },
+    {
+      "Scenario": "text",
+      "Compression": "SmallestSize",
+      "Repetition": 3,
+      "SourceBytes": 2097309,
+      "ZipBytes": 9062,
+      "ElapsedMilliseconds": 7.9525,
+      "ManifestEntryCount": 6,
+      "ManifestedPayloadBytes": 2097595
+    },
+    {
+      "Scenario": "text",
+      "Compression": "Optimal",
+      "Repetition": 3,
+      "SourceBytes": 2097309,
+      "ZipBytes": 16239,
+      "ElapsedMilliseconds": 4.6026,
+      "ManifestEntryCount": 6,
+      "ManifestedPayloadBytes": 2097595
+    },
+    {
+      "Scenario": "text",
+      "Compression": "Fastest",
+      "Repetition": 3,
+      "SourceBytes": 2097309,
+      "ZipBytes": 28319,
+      "ElapsedMilliseconds": 5.2212,
+      "ManifestEntryCount": 6,
+      "ManifestedPayloadBytes": 2097595
+    },
+    {
+      "Scenario": "text",
+      "Compression": "NoCompression",
+      "Repetition": 3,
+      "SourceBytes": 2097309,
+      "ZipBytes": 2099929,
+      "ElapsedMilliseconds": 6.0987,
+      "ManifestEntryCount": 6,
+      "ManifestedPayloadBytes": 2097595
+    },
+    {
+      "Scenario": "random",
+      "Compression": "SmallestSize",
+      "Repetition": 1,
+      "SourceBytes": 2097309,
+      "ZipBytes": 2099386,
+      "ElapsedMilliseconds": 53.3741,
+      "ManifestEntryCount": 6,
+      "ManifestedPayloadBytes": 2097595
+    },
+    {
+      "Scenario": "random",
+      "Compression": "Optimal",
+      "Repetition": 1,
+      "SourceBytes": 2097309,
+      "ZipBytes": 2099396,
+      "ElapsedMilliseconds": 50.5651,
+      "ManifestEntryCount": 6,
+      "ManifestedPayloadBytes": 2097595
+    },
+    {
+      "Scenario": "random",
+      "Compression": "Fastest",
+      "Repetition": 1,
+      "SourceBytes": 2097309,
+      "ZipBytes": 2213786,
+      "ElapsedMilliseconds": 36.3771,
+      "ManifestEntryCount": 6,
+      "ManifestedPayloadBytes": 2097595
+    },
+    {
+      "Scenario": "random",
+      "Compression": "NoCompression",
+      "Repetition": 1,
+      "SourceBytes": 2097309,
+      "ZipBytes": 2099930,
+      "ElapsedMilliseconds": 6.6061,
+      "ManifestEntryCount": 6,
+      "ManifestedPayloadBytes": 2097595
+    },
+    {
+      "Scenario": "random",
+      "Compression": "NoCompression",
+      "Repetition": 2,
+      "SourceBytes": 2097309,
+      "ZipBytes": 2099931,
+      "ElapsedMilliseconds": 7.8593,
+      "ManifestEntryCount": 6,
+      "ManifestedPayloadBytes": 2097595
+    },
+    {
+      "Scenario": "random",
+      "Compression": "Fastest",
+      "Repetition": 2,
+      "SourceBytes": 2097309,
+      "ZipBytes": 2213786,
+      "ElapsedMilliseconds": 39.0855,
+      "ManifestEntryCount": 6,
+      "ManifestedPayloadBytes": 2097595
+    },
+    {
+      "Scenario": "random",
+      "Compression": "Optimal",
+      "Repetition": 2,
+      "SourceBytes": 2097309,
+      "ZipBytes": 2099395,
+      "ElapsedMilliseconds": 55.2124,
+      "ManifestEntryCount": 6,
+      "ManifestedPayloadBytes": 2097595
+    },
+    {
+      "Scenario": "random",
+      "Compression": "SmallestSize",
+      "Repetition": 2,
+      "SourceBytes": 2097309,
+      "ZipBytes": 2099386,
+      "ElapsedMilliseconds": 55.4721,
+      "ManifestEntryCount": 6,
+      "ManifestedPayloadBytes": 2097595
+    },
+    {
+      "Scenario": "random",
+      "Compression": "SmallestSize",
+      "Repetition": 3,
+      "SourceBytes": 2097309,
+      "ZipBytes": 2099385,
+      "ElapsedMilliseconds": 57.3185,
+      "ManifestEntryCount": 6,
+      "ManifestedPayloadBytes": 2097595
+    },
+    {
+      "Scenario": "random",
+      "Compression": "Optimal",
+      "Repetition": 3,
+      "SourceBytes": 2097309,
+      "ZipBytes": 2099395,
+      "ElapsedMilliseconds": 44.575,
+      "ManifestEntryCount": 6,
+      "ManifestedPayloadBytes": 2097595
+    },
+    {
+      "Scenario": "random",
+      "Compression": "Fastest",
+      "Repetition": 3,
+      "SourceBytes": 2097309,
+      "ZipBytes": 2213785,
+      "ElapsedMilliseconds": 38.9075,
+      "ManifestEntryCount": 6,
+      "ManifestedPayloadBytes": 2097595
+    },
+    {
+      "Scenario": "random",
+      "Compression": "NoCompression",
+      "Repetition": 3,
+      "SourceBytes": 2097309,
+      "ZipBytes": 2099931,
+      "ElapsedMilliseconds": 15.3864,
+      "ManifestEntryCount": 6,
+      "ManifestedPayloadBytes": 2097595
+    },
+    {
+      "Scenario": "gzip-random",
+      "Compression": "SmallestSize",
+      "Repetition": 1,
+      "SourceBytes": 2098031,
+      "ZipBytes": 2100104,
+      "ElapsedMilliseconds": 50.299,
+      "ManifestEntryCount": 6,
+      "ManifestedPayloadBytes": 2098317
+    },
+    {
+      "Scenario": "gzip-random",
+      "Compression": "Optimal",
+      "Repetition": 1,
+      "SourceBytes": 2098031,
+      "ZipBytes": 2100123,
+      "ElapsedMilliseconds": 59.1247,
+      "ManifestEntryCount": 6,
+      "ManifestedPayloadBytes": 2098317
+    },
+    {
+      "Scenario": "gzip-random",
+      "Compression": "Fastest",
+      "Repetition": 1,
+      "SourceBytes": 2098031,
+      "ZipBytes": 2214357,
+      "ElapsedMilliseconds": 34.7015,
+      "ManifestEntryCount": 6,
+      "ManifestedPayloadBytes": 2098317
+    },
+    {
+      "Scenario": "gzip-random",
+      "Compression": "NoCompression",
+      "Repetition": 1,
+      "SourceBytes": 2098031,
+      "ZipBytes": 2100641,
+      "ElapsedMilliseconds": 5.8436,
+      "ManifestEntryCount": 6,
+      "ManifestedPayloadBytes": 2098317
+    },
+    {
+      "Scenario": "gzip-random",
+      "Compression": "NoCompression",
+      "Repetition": 2,
+      "SourceBytes": 2098031,
+      "ZipBytes": 2100641,
+      "ElapsedMilliseconds": 4.9702,
+      "ManifestEntryCount": 6,
+      "ManifestedPayloadBytes": 2098317
+    },
+    {
+      "Scenario": "gzip-random",
+      "Compression": "Fastest",
+      "Repetition": 2,
+      "SourceBytes": 2098031,
+      "ZipBytes": 2214357,
+      "ElapsedMilliseconds": 31.9432,
+      "ManifestEntryCount": 6,
+      "ManifestedPayloadBytes": 2098317
+    },
+    {
+      "Scenario": "gzip-random",
+      "Compression": "Optimal",
+      "Repetition": 2,
+      "SourceBytes": 2098031,
+      "ZipBytes": 2100124,
+      "ElapsedMilliseconds": 42.1976,
+      "ManifestEntryCount": 6,
+      "ManifestedPayloadBytes": 2098317
+    },
+    {
+      "Scenario": "gzip-random",
+      "Compression": "SmallestSize",
+      "Repetition": 2,
+      "SourceBytes": 2098031,
+      "ZipBytes": 2100104,
+      "ElapsedMilliseconds": 53.4956,
+      "ManifestEntryCount": 6,
+      "ManifestedPayloadBytes": 2098317
+    },
+    {
+      "Scenario": "gzip-random",
+      "Compression": "SmallestSize",
+      "Repetition": 3,
+      "SourceBytes": 2098031,
+      "ZipBytes": 2100105,
+      "ElapsedMilliseconds": 51.2389,
+      "ManifestEntryCount": 6,
+      "ManifestedPayloadBytes": 2098317
+    },
+    {
+      "Scenario": "gzip-random",
+      "Compression": "Optimal",
+      "Repetition": 3,
+      "SourceBytes": 2098031,
+      "ZipBytes": 2100123,
+      "ElapsedMilliseconds": 45.3794,
+      "ManifestEntryCount": 6,
+      "ManifestedPayloadBytes": 2098317
+    },
+    {
+      "Scenario": "gzip-random",
+      "Compression": "Fastest",
+      "Repetition": 3,
+      "SourceBytes": 2098031,
+      "ZipBytes": 2214357,
+      "ElapsedMilliseconds": 38.2003,
+      "ManifestEntryCount": 6,
+      "ManifestedPayloadBytes": 2098317
+    },
+    {
+      "Scenario": "gzip-random",
+      "Compression": "NoCompression",
+      "Repetition": 3,
+      "SourceBytes": 2098031,
+      "ZipBytes": 2100641,
+      "ElapsedMilliseconds": 6.625,
+      "ManifestEntryCount": 6,
+      "ManifestedPayloadBytes": 2098317
+    }
+  ]
+}
