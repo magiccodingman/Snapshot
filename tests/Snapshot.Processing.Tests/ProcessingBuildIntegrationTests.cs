@@ -27,7 +27,7 @@ public sealed class ProcessingBuildIntegrationTests
             var renderer = new FixedRenderer(new SnapshotRenderResult(
                 route,
                 true,
-                "<!doctype html><html><head><title>Docs</title><link rel=\"canonical\" href=\"https://example.test/wrong\"></head><body>Docs</body></html>",
+                "<!doctype html><html><head><title>Docs</title><meta name=\"snapshot:route\" content=\"/docs\"><link rel=\"canonical\" href=\"https://example.test/wrong\"></head><body>Docs</body></html>",
                 1,
                 TimeSpan.FromMilliseconds(5)));
             var engine = SnapshotEngine.CreateBuilder()

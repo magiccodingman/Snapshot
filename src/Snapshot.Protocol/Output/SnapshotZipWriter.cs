@@ -43,6 +43,8 @@ public sealed class SnapshotZipWriter
         IProgress<SnapshotProgress>? progress,
         CancellationToken cancellationToken)
     {
+        if (!Enum.IsDefined(request.CompressionLevel))
+            throw new ArgumentOutOfRangeException(nameof(request.CompressionLevel), request.CompressionLevel, "Unsupported ZIP compression level.");
         var temporaryPath = outputPath + ".partial";
         Directory.CreateDirectory(Path.GetDirectoryName(outputPath) ?? Directory.GetCurrentDirectory());
         if (File.Exists(temporaryPath))
@@ -109,7 +111,7 @@ public sealed class SnapshotZipWriter
             if (sitemapAnnotations.Entries.TryGetValue(archivePath, out var annotatedSitemap))
             {
                 await using var input = new MemoryStream(annotatedSitemap, writable: false);
-                sourceResult = await WriteStreamEntryAsync(archive, archivePath, input, cancellationToken).ConfigureAwait(false);
+                sourceResult = await WriteStreamEntryAsync(archive, archivePath, input, request.CompressionLevel, cancellationToken).ConfigureAwait(false);
             }
             else if (archivePath.EndsWith(".html", StringComparison.OrdinalIgnoreCase) &&
                      (isRootLoader || isCanonicalSource))
@@ -133,18 +135,18 @@ public sealed class SnapshotZipWriter
 
                 if (annotation.Changed)
                 {
-                    sourceResult = await WriteTextEntryAsync(archive, archivePath, annotation.Html, cancellationToken).ConfigureAwait(false);
+                    sourceResult = await WriteTextEntryAsync(archive, archivePath, annotation.Html, request.CompressionLevel, cancellationToken).ConfigureAwait(false);
                 }
                 else
                 {
                     await using var input = new FileStream(sourceFile, FileMode.Open, FileAccess.Read, FileShare.Read, StreamBufferSize, FileOptions.Asynchronous | FileOptions.SequentialScan);
-                    sourceResult = await WriteStreamEntryAsync(archive, archivePath, input, cancellationToken).ConfigureAwait(false);
+                    sourceResult = await WriteStreamEntryAsync(archive, archivePath, input, request.CompressionLevel, cancellationToken).ConfigureAwait(false);
                 }
             }
             else
             {
                 await using var input = new FileStream(sourceFile, FileMode.Open, FileAccess.Read, FileShare.Read, StreamBufferSize, FileOptions.Asynchronous | FileOptions.SequentialScan);
-                sourceResult = await WriteStreamEntryAsync(archive, archivePath, input, cancellationToken).ConfigureAwait(false);
+                sourceResult = await WriteStreamEntryAsync(archive, archivePath, input, request.CompressionLevel, cancellationToken).ConfigureAwait(false);
             }
 
             manifestEntries.Add(new SnapshotManifestEntry(
@@ -205,7 +207,7 @@ public sealed class SnapshotZipWriter
             }
 
             renderSummaries.Add(rendered with { Html = null });
-            var (length, hash) = await WriteTextEntryAsync(archive, planned.ArchivePath, processed.Html, cancellationToken).ConfigureAwait(false);
+            var (length, hash) = await WriteTextEntryAsync(archive, planned.ArchivePath, processed.Html, request.CompressionLevel, cancellationToken).ConfigureAwait(false);
             manifestEntries.Add(new SnapshotManifestEntry(
                 planned.ArchivePath,
                 SnapshotManifestEntryKind.Snapshot,
@@ -243,7 +245,7 @@ public sealed class SnapshotZipWriter
             }
 
             var content = planned.Content ?? throw new InvalidOperationException($"Generated entry {planned.ArchivePath} had no content.");
-            var (length, hash) = await WriteTextEntryAsync(archive, planned.ArchivePath, content, cancellationToken).ConfigureAwait(false);
+            var (length, hash) = await WriteTextEntryAsync(archive, planned.ArchivePath, content, request.CompressionLevel, cancellationToken).ConfigureAwait(false);
             manifestEntries.Add(new SnapshotManifestEntry(
                 planned.ArchivePath,
                 MapKind(planned.Kind),
@@ -264,7 +266,7 @@ public sealed class SnapshotZipWriter
                     throw new InvalidOperationException($"Duplicate provider artifact: {artifact.Path}");
                 }
 
-                var (length, hash) = await WriteTextEntryAsync(archive, artifact.Path, artifact.Content, cancellationToken).ConfigureAwait(false);
+                var (length, hash) = await WriteTextEntryAsync(archive, artifact.Path, artifact.Content, request.CompressionLevel, cancellationToken).ConfigureAwait(false);
                 manifestEntries.Add(new SnapshotManifestEntry(artifact.Path, SnapshotManifestEntryKind.HostingArtifact, length, hash));
                 progress?.Report(new SnapshotProgress(SnapshotProgressStage.WritingArchive, $"Generated {artifact.Path}", ++completed, total));
             }
@@ -281,7 +283,7 @@ public sealed class SnapshotZipWriter
             Entries = manifestEntries.OrderBy(static entry => entry.Path, StringComparer.Ordinal).ToArray()
         };
 
-        await WriteManifestEntryAsync(archive, manifest, cancellationToken).ConfigureAwait(false);
+        await WriteManifestEntryAsync(archive, manifest, request.CompressionLevel, cancellationToken).ConfigureAwait(false);
         progress?.Report(new SnapshotProgress(SnapshotProgressStage.WritingArchive, $"Wrote {SnapshotProtocolConstants.ManifestFileName}", ++completed, total));
 
         archive.Dispose();
@@ -303,9 +305,10 @@ public sealed class SnapshotZipWriter
         ZipArchive archive,
         string path,
         string text,
+        CompressionLevel compressionLevel,
         CancellationToken cancellationToken)
     {
-        var entry = archive.CreateEntry(path, CompressionLevel.SmallestSize);
+        var entry = archive.CreateEntry(path, compressionLevel);
         await using var output = entry.Open();
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         var buffer = ArrayPool<byte>.Shared.Rent(StreamBufferSize);
@@ -345,9 +348,10 @@ public sealed class SnapshotZipWriter
         ZipArchive archive,
         string path,
         Stream input,
+        CompressionLevel compressionLevel,
         CancellationToken cancellationToken)
     {
-        var entry = archive.CreateEntry(path, CompressionLevel.SmallestSize);
+        var entry = archive.CreateEntry(path, compressionLevel);
         await using var output = entry.Open();
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         var buffer = ArrayPool<byte>.Shared.Rent(StreamBufferSize);
@@ -379,9 +383,10 @@ public sealed class SnapshotZipWriter
     private static async Task WriteManifestEntryAsync(
         ZipArchive archive,
         SnapshotManifest manifest,
+        CompressionLevel compressionLevel,
         CancellationToken cancellationToken)
     {
-        var entry = archive.CreateEntry(SnapshotProtocolConstants.ManifestFileName, CompressionLevel.SmallestSize);
+        var entry = archive.CreateEntry(SnapshotProtocolConstants.ManifestFileName, compressionLevel);
         await using var output = entry.Open();
         await JsonSerializer.SerializeAsync(
             output,

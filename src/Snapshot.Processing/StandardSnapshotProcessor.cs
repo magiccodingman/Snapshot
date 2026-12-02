@@ -19,21 +19,6 @@ public sealed class StandardSnapshotProcessor : ISnapshotProcessor
     private static readonly Regex PreservedCommentRegex = new(
         @"^\s*(?:\[if\b|googleoff\b|googleon\b|noindex\b|/noindex\b|Snapshot Protocol\b|End Snapshot Protocol\b)",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-    private static readonly HashSet<string> WhitespaceSensitiveElements = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "script",
-        "style",
-        "pre",
-        "textarea",
-        "template",
-        "code",
-        "svg",
-        "math",
-        "xmp",
-        "plaintext",
-        "listing"
-    };
-
     private readonly SnapshotProcessingOptions _options;
     private readonly ConcurrentDictionary<string, byte> _reportedCssFallbacks = new(StringComparer.Ordinal);
     private readonly AngleHtmlParser _parser = new();
@@ -303,7 +288,7 @@ public sealed class StandardSnapshotProcessor : ISnapshotProcessor
         }
 
         var baselineFingerprint = CreateFingerprint(document);
-        MinifyHtmlNode(document, preserveWhitespace: false, cancellationToken);
+        RemoveHtmlComments(document, cancellationToken);
         var minifiedHtml = SerializeDocument(document);
         var verificationFingerprint = CreateFingerprint(_parser.ParseDocument(minifiedHtml));
         var difference = baselineFingerprint.DescribeDifference(verificationFingerprint);
@@ -324,10 +309,7 @@ public sealed class StandardSnapshotProcessor : ISnapshotProcessor
         return minifiedHtml;
     }
 
-    private void MinifyHtmlNode(
-        INode node,
-        bool preserveWhitespace,
-        CancellationToken cancellationToken)
+    private void RemoveHtmlComments(INode node, CancellationToken cancellationToken)
     {
         foreach (var child in node.ChildNodes.ToArray())
         {
@@ -343,16 +325,10 @@ public sealed class StandardSnapshotProcessor : ISnapshotProcessor
                 continue;
             }
 
-            var childPreservesWhitespace = preserveWhitespace ||
-                                           child is IElement element &&
-                                           WhitespaceSensitiveElements.Contains(element.LocalName);
-
-            if (child is IText text && _options.MinifyHtml && !childPreservesWhitespace)
-            {
-                text.Data = CollapseWhitespace(text.Data);
-            }
-
-            MinifyHtmlNode(child, childPreservesWhitespace, cancellationToken);
+            // Any element can inherit white-space from an external stylesheet (including
+            // styles applied after hydration). Without a computed-style contract, text
+            // whitespace is content. Preserve every text node, including Unicode spaces.
+            RemoveHtmlComments(child, cancellationToken);
         }
     }
 
@@ -417,69 +393,6 @@ public sealed class StandardSnapshotProcessor : ISnapshotProcessor
         return $"<!doctype {doctype}>\n{root.OuterHtml}";
     }
 
-    private static string CollapseWhitespace(string value)
-    {
-        if (value.Length == 0)
-        {
-            return value;
-        }
-
-        var builder = new StringBuilder(value.Length);
-        var pendingSpace = false;
-        foreach (var character in value)
-        {
-            if (char.IsWhiteSpace(character))
-            {
-                pendingSpace = true;
-                continue;
-            }
-
-            if (pendingSpace)
-            {
-                builder.Append(' ');
-                pendingSpace = false;
-            }
-
-            builder.Append(character);
-        }
-
-        if (pendingSpace)
-        {
-            builder.Append(' ');
-        }
-
-        return builder.ToString();
-    }
-
-    private static string NormalizeWhitespace(string value)
-    {
-        if (value.Length == 0)
-        {
-            return value;
-        }
-
-        var builder = new StringBuilder(value.Length);
-        var pendingSpace = false;
-        foreach (var character in value)
-        {
-            if (char.IsWhiteSpace(character))
-            {
-                pendingSpace = builder.Length > 0;
-                continue;
-            }
-
-            if (pendingSpace)
-            {
-                builder.Append(' ');
-                pendingSpace = false;
-            }
-
-            builder.Append(character);
-        }
-
-        return builder.ToString();
-    }
-
     private static SemanticFingerprint CreateFingerprint(IDocument document)
     {
         var elements = document.QuerySelectorAll("*")
@@ -496,8 +409,11 @@ public sealed class StandardSnapshotProcessor : ISnapshotProcessor
         var sensitiveText = document.QuerySelectorAll("pre,textarea,template,code,svg,math,xmp,plaintext,listing")
             .Select(static element => element.TextContent)
             .ToArray();
-        var visibleText = NormalizeWhitespace(document.Body?.TextContent ?? string.Empty);
-        return new SemanticFingerprint(elements, scripts, styles, sensitiveText, visibleText);
+        // Do not normalize the invariant using the same transformation being checked.
+        // Exact text also protects title text and non-ASCII whitespace, and allows
+        // comment removal to merge adjacent text nodes without a false difference.
+        var documentText = document.DocumentElement?.TextContent ?? string.Empty;
+        return new SemanticFingerprint(elements, scripts, styles, sensitiveText, documentText);
     }
 
     private sealed record SemanticFingerprint(
@@ -505,7 +421,7 @@ public sealed class StandardSnapshotProcessor : ISnapshotProcessor
         IReadOnlyList<string> Scripts,
         IReadOnlyList<string> Styles,
         IReadOnlyList<string> SensitiveText,
-        string VisibleText)
+        string DocumentText)
     {
         public string? DescribeDifference(SemanticFingerprint other)
         {
@@ -529,9 +445,9 @@ public sealed class StandardSnapshotProcessor : ISnapshotProcessor
                 return "whitespace-sensitive content";
             }
 
-            if (!VisibleText.Equals(other.VisibleText, StringComparison.Ordinal))
+            if (!DocumentText.Equals(other.DocumentText, StringComparison.Ordinal))
             {
-                return "visible text";
+                return "document text (including whitespace)";
             }
 
             return null;

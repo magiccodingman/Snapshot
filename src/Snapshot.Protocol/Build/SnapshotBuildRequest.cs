@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using Snapshot.Protocol.Hosting;
 using Snapshot.Protocol.Routes;
 
@@ -21,6 +22,9 @@ public sealed class SnapshotBuildRequest
     public required string SourceDirectory { get; init; }
 
     public string OutputPath { get; init; } = "./snapshot-output.zip";
+
+    /// <summary>ZIP compression policy for source files, generated pages, provider artifacts, and the manifest.</summary>
+    public CompressionLevel CompressionLevel { get; init; } = CompressionLevel.SmallestSize;
 
     public SnapshotTargetFilesystem TargetFilesystem { get; init; } = SnapshotTargetFilesystem.CaseSensitive;
 

@@ -120,7 +120,7 @@ public sealed class SnapshotArchiveProcessor
                             bufferSize: StreamBufferSize,
                             leaveOpen: false);
                         var html = await reader.ReadToEndAsync(cancellationToken).ConfigureAwait(false);
-                        var route = SnapshotRoute.Parse(manifestEntry.Route);
+                        var route = SnapshotRoute.FromPath(manifestEntry.Route);
                         var processed = await _processor.ProcessAsync(
                             new SnapshotProcessingContext(route, html),
                             cancellationToken).ConfigureAwait(false);

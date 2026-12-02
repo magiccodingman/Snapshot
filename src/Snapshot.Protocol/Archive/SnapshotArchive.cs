@@ -25,7 +25,16 @@ public sealed partial class SnapshotArchive : IAsyncDisposable
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         var fullPath = Path.GetFullPath(path);
         var stream = new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.Read, 1024 * 128, FileOptions.Asynchronous | FileOptions.RandomAccess);
-        return ValueTask.FromResult(new SnapshotArchive(fullPath, stream, leaveOpen: false));
+        try
+        {
+            return ValueTask.FromResult(new SnapshotArchive(fullPath, stream, leaveOpen: false));
+        }
+        catch
+        {
+            // Constructor failure must not leave a path-owned handle open.
+            stream.Dispose();
+            throw;
+        }
     }
 
     public static ValueTask<SnapshotArchive> OpenAsync(Stream stream, bool leaveOpen = false, CancellationToken cancellationToken = default)

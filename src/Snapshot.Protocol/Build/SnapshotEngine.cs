@@ -84,7 +84,8 @@ public sealed partial class SnapshotEngine
                 canonicalRoutes,
                 request.TargetFilesystem,
                 request.CaseAliases,
-                discovery.Diagnostics);
+                discovery.Diagnostics,
+                request.Hosting.Provider);
             diagnostics.AddRange(plan.Diagnostics);
 
             _logger.Log(new SnapshotLogEntry(

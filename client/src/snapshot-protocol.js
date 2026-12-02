@@ -28,7 +28,7 @@
   }
 
   function activateExecutorMode(token) {
-    let startupReadiness = findReadiness();
+    let startupReadiness = findReadiness(normalizeTargetPath(window.location.pathname));
     let firstRequest = true;
 
     window.addEventListener("message", async (event) => {
@@ -49,13 +49,13 @@
         const firstRequestTargetsCurrentRoute = firstRequest && targetPath === currentExecutorRoutePath();
         if (firstRequestTargetsCurrentRoute) {
           window.history.replaceState({}, "", targetPath);
-          readiness = startupReadiness?.isConnected === true
+          readiness = startupReadiness?.isConnected === true && readinessMatchesRoute(startupReadiness, targetPath)
             ? startupReadiness
-            : await waitForReadiness(timeoutMs);
+            : await waitForReadiness(targetPath, timeoutMs);
         } else {
           markCurrentReadinessConsumed();
           navigate(targetPath);
-          readiness = await waitForReadiness(timeoutMs);
+          readiness = await waitForReadiness(targetPath, timeoutMs);
         }
 
         firstRequest = false;
@@ -63,12 +63,12 @@
         readiness.setAttribute(PROCESSED_ATTRIBUTE, "true");
         readiness.style.display = "none";
         const rawHtml = document.documentElement.outerHTML;
-        const html = transformSnapshot(rawHtml, targetPath);
+        const html = transformSnapshot(rawHtml, targetPath, readiness.innerHTML);
         postToExecutor({
           type: "snapshot:result",
           sessionToken: token,
           requestId: message.requestId,
-          capturedPath: currentRoutePath(),
+          capturedPath: currentCapturedRoutePath(),
           protocolVersion: PROTOCOL_VERSION,
           clientVersion: CLIENT_VERSION,
           siteVersion: getSiteVersion(script),
@@ -81,7 +81,7 @@
           type: "snapshot:error",
           sessionToken: token,
           requestId: message.requestId,
-          capturedPath: currentRoutePath(),
+          capturedPath: currentCapturedRoutePath(),
           code: error?.code ?? "SNAPSHOT_FAILED",
           message: error instanceof Error ? error.message : String(error)
         });
@@ -104,11 +104,20 @@
     }
   }
 
-  function findReadiness() {
-    return document.querySelector(`${READY_ELEMENT}:not([${PROCESSED_ATTRIBUTE}="true"])`);
+  function findReadiness(targetPath) {
+    const candidates = document.querySelectorAll(`${READY_ELEMENT}:not([${PROCESSED_ATTRIBUTE}="true"])`);
+    for (const element of candidates) {
+      if (readinessMatchesRoute(element, targetPath)) return element;
+    }
+    return null;
   }
 
-  function waitForReadiness(timeoutMs) {
+  function readinessMatchesRoute(element, targetPath) {
+    const route = element.getAttribute(SNAPSHOT_ROUTE_ATTRIBUTE);
+    return route === null || normalizeTargetPath(route) === targetPath;
+  }
+
+  function waitForReadiness(targetPath, timeoutMs) {
     return new Promise((resolve, reject) => {
       let completed = false;
       const finish = (value, error) => {
@@ -119,10 +128,10 @@
         if (timeout !== null) clearTimeout(timeout);
         if (error) reject(error); else resolve(value);
       };
-      const immediate = findReadiness();
+      const immediate = findReadiness(targetPath);
       if (immediate) { resolve(immediate); return; }
-      const observer = new MutationObserver(() => { const element = findReadiness(); if (element) finish(element); });
-      const poller = setInterval(() => { const element = findReadiness(); if (element) finish(element); }, 100);
+      const observer = new MutationObserver(() => { const element = findReadiness(targetPath); if (element) finish(element); });
+      const poller = setInterval(() => { const element = findReadiness(targetPath); if (element) finish(element); }, 100);
       const timeout = Number.isFinite(timeoutMs) && timeoutMs > 0
         ? setTimeout(() => {
             const error = new Error(`Timed out waiting for <${READY_ELEMENT}> after ${timeoutMs} ms.`);
@@ -130,11 +139,11 @@
             finish(undefined, error);
           }, timeoutMs)
         : null;
-      observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: [PROCESSED_ATTRIBUTE] });
+      observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: [PROCESSED_ATTRIBUTE, SNAPSHOT_ROUTE_ATTRIBUTE] });
     });
   }
 
-  function transformSnapshot(html, capturedRoute) {
+  function transformSnapshot(html, capturedRoute, readinessMetadata) {
     const parser = new DOMParser();
     const documentCopy = parser.parseFromString(html, "text/html");
     const head = documentCopy.head;
@@ -146,13 +155,11 @@
       const allowed = meta.hasAttribute("charset") || meta.hasAttribute("http-equiv") || name === "viewport";
       if (!allowed) meta.remove();
     });
-    const readiness = documentCopy.querySelector(READY_ELEMENT);
-    if (!readiness) throw new Error(`Captured document did not contain <${READY_ELEMENT}>.`);
     head.appendChild(documentCopy.createTextNode("\n"));
     head.appendChild(documentCopy.createComment(" Snapshot Protocol metadata "));
     head.appendChild(documentCopy.createTextNode("\n"));
     const wrapper = documentCopy.createElement("div");
-    wrapper.innerHTML = readiness.innerHTML.trim();
+    wrapper.innerHTML = readinessMetadata.trim();
     Array.from(wrapper.childNodes).forEach((node) => head.appendChild(node));
     appendMeta(documentCopy, head, SITE_VERSION_META, getSiteVersion(script) ?? "");
     appendMeta(documentCopy, head, ROUTE_META, capturedRoute);
@@ -161,7 +168,7 @@
     head.appendChild(documentCopy.createTextNode("\n"));
     head.appendChild(documentCopy.createComment(" End Snapshot Protocol metadata "));
     head.appendChild(documentCopy.createTextNode("\n"));
-    readiness.remove();
+    documentCopy.querySelectorAll(READY_ELEMENT).forEach((element) => element.remove());
     return `<!doctype html>\n${documentCopy.documentElement.outerHTML}`;
   }
 
@@ -173,6 +180,11 @@
   }
 
   function validateSnapshotVersion() {
+    // A synchronous head script executes before the generated metadata after it is parsed.
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", validateSnapshotVersion, { once: true });
+      return;
+    }
     const snapshotVersion = document.querySelector(`meta[name="${SITE_VERSION_META}"]`)?.getAttribute("content")?.trim();
     if (snapshotVersion === undefined) return;
     const controller = new AbortController();
@@ -186,8 +198,8 @@
         const rootVersion = getSiteVersion(rootScript);
         const forceOrigin = rootScript.getAttribute("data-force-origin")?.trim().toLowerCase() === "true";
         if (forceOrigin || (rootVersion && snapshotVersion && rootVersion !== snapshotVersion)) {
-          const canonicalRoute = getCanonicalSnapshotRoute() ?? currentRoutePath();
-          const route = `${canonicalRoute}${window.location.hash}`;
+          const canonicalRoute = getCanonicalSnapshotRoute() ?? window.location.pathname;
+          const route = `${canonicalRoute}${window.location.search}${window.location.hash}`;
           window.location.replace(`/?${RESTORE_ROUTE_QUERY_KEY}=${encodeURIComponent(route)}`);
         }
       })
@@ -198,7 +210,7 @@
   function restoreEmbeddedSnapshotRoute() {
     const route = getCanonicalSnapshotRoute();
     if (!route) return;
-    const target = `${route}${window.location.hash}`;
+    const target = `${route}${window.location.search}${window.location.hash}`;
     const current = `${currentRoutePath()}${window.location.hash}`;
     if (target !== current) window.history.replaceState({}, "", target);
   }
@@ -220,28 +232,44 @@
   }
 
   function normalizeTargetPath(value) {
-    if (typeof value !== "string" || value.length === 0) return null;
+    if (typeof value !== "string" || value.length === 0 || value.includes("\\")) return null;
     try {
       const parsed = new URL(value, window.location.origin);
-      if (parsed.origin !== window.location.origin) return null;
-      return `${decodeURI(parsed.pathname)}${parsed.search}`;
+      if (parsed.origin !== window.location.origin || parsed.search || parsed.hash) return null;
+      return encodeUrlPath(parsed.pathname);
     } catch { return null; }
   }
 
   function normalizePreservedRoute(value) {
-    if (typeof value !== "string" || value.length === 0) return null;
+    if (typeof value !== "string" || value.length === 0 || value.includes("\\")) return null;
     try {
       const parsed = new URL(value, window.location.origin);
       if (parsed.origin !== window.location.origin) return null;
-      return `${decodeURI(parsed.pathname)}${parsed.search}${parsed.hash}`;
+      return `${encodeUrlPath(parsed.pathname)}${parsed.search}${parsed.hash}`;
     } catch { return null; }
+  }
+
+  function decodedSegments(pathname) {
+    return pathname.split("/").map((segment) => {
+      const decoded = decodeURIComponent(segment);
+      if (decoded === "." || decoded === ".." || /[\/\\\u0000-\u001f\u007f]/u.test(decoded)) {
+        throw new Error("Invalid route segment.");
+      }
+      return decoded;
+    });
+  }
+
+  function encodeUrlPath(pathname) {
+    return decodedSegments(pathname)
+      .map((segment) => encodeURIComponent(segment).replace(/[!'()*]/gu, (character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`))
+      .join("/");
   }
 
   function currentExecutorRoutePath() {
     try {
       const parsed = new URL(window.location.href);
       parsed.searchParams.delete(ACTIVATION_QUERY_KEY);
-      return `${decodeURI(parsed.pathname)}${parsed.search}`;
+      return `${encodeUrlPath(parsed.pathname)}${parsed.search}`;
     } catch {
       return currentRoutePath();
     }
@@ -249,9 +277,17 @@
 
   function currentRoutePath() {
     try {
-      return `${decodeURI(window.location.pathname)}${window.location.search}`;
+      return `${encodeUrlPath(window.location.pathname)}${window.location.search}`;
     } catch {
       return `${window.location.pathname}${window.location.search}`;
+    }
+  }
+
+  function currentCapturedRoutePath() {
+    try {
+      return `${decodedSegments(window.location.pathname).join("/")}${window.location.search}`;
+    } catch {
+      return currentRoutePath();
     }
   }
 

@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Text.Json;
 using Snapshot.Cli.Commands;
 using Snapshot.Cli.ConsoleOutput;
@@ -27,11 +28,11 @@ internal static class SnapshotCli
         }
 
         var command = args[0].ToLowerInvariant();
-        var input = new CommandLine(args.Skip(1));
-        var logger = new CliSnapshotLogger(input.Has("verbose"));
 
         try
         {
+            var input = new CommandLine(args.Skip(1));
+            var logger = new CliSnapshotLogger(input.Has("verbose"));
             return command switch
             {
                 "build" => await BuildAsync(input, logger).ConfigureAwait(false),
@@ -56,7 +57,7 @@ internal static class SnapshotCli
         }
         catch (Exception exception)
         {
-            Console.Error.WriteLine(input.Has("verbose") ? exception : exception.Message);
+            Console.Error.WriteLine(args.Contains("--verbose", StringComparer.OrdinalIgnoreCase) ? exception : exception.Message);
             return 5;
         }
     }
@@ -89,6 +90,7 @@ internal static class SnapshotCli
         {
             SourceDirectory = source,
             OutputPath = output,
+            CompressionLevel = ParseCompression(input.Get("compression")),
             TargetFilesystem = target,
             Discovery = new SnapshotRouteDiscoveryOptions { Mode = discovery, AdditionalRoutes = input.GetMany("route") },
             RootGateway = new SnapshotRootGatewayOptions { Enabled = !input.Has("no-root-gateway") },
@@ -171,7 +173,20 @@ internal static class SnapshotCli
         var baseUrl = RequiredPositional(input, 1, "validate-host requires a deployed base URL.");
         await using var archive = await SnapshotArchive.OpenAsync(archivePath).ConfigureAwait(false);
         var manifest = await archive.TryReadManifestAsync().ConfigureAwait(false) ?? throw new InvalidDataException("snapshot-manifest.json is missing.");
-        var result = await new HostedSiteValidator().ValidateAsync(new Uri(baseUrl, UriKind.Absolute), manifest).ConfigureAwait(false);
+        var mode = input.Get("content-validation")?.ToLowerInvariant() switch
+        {
+            null or "route" => HostedContentValidationMode.Route,
+            "status" => HostedContentValidationMode.StatusOnly,
+            "html" => HostedContentValidationMode.Html,
+            "hash" => HostedContentValidationMode.ExactHash,
+            _ => throw new ArgumentException("--content-validation must be status, html, route, or hash.")
+        };
+        var result = await new HostedSiteValidator().ValidateAsync(new Uri(baseUrl, UriKind.Absolute), manifest,
+            new HostedSiteValidationOptions
+            {
+                ContentValidation = mode,
+                MaximumConcurrency = input.GetInt("host-concurrency") ?? 4
+            }).ConfigureAwait(false);
         PrintDiagnostics(result.Diagnostics);
         foreach (var route in result.Routes)
         {
@@ -264,6 +279,15 @@ internal static class SnapshotCli
         _ => throw new ArgumentException("--canonical-policy must be error, warning, or off.")
     };
 
+    private static CompressionLevel ParseCompression(string? value) => value?.ToLowerInvariant() switch
+    {
+        null or "smallest" => CompressionLevel.SmallestSize,
+        "optimal" => CompressionLevel.Optimal,
+        "fastest" => CompressionLevel.Fastest,
+        "none" => CompressionLevel.NoCompression,
+        _ => throw new ArgumentException("--compression must be smallest, optimal, fastest, or none.")
+    };
+
     private static SnapshotCaseAliasStrategy ParseCaseAliasStrategy(string? value) => value?.ToLowerInvariant() switch
     {
         null or "canonical-parent" or "parent" or "default" or "lean" => SnapshotCaseAliasStrategy.CanonicalParent,
@@ -334,7 +358,7 @@ Commands:
   snapshot build <source> [options]
   snapshot process <source.zip> <output.zip> [processing options]
   snapshot validate <artifact.zip>
-  snapshot validate-host <artifact.zip> <base-url>
+  snapshot validate-host <artifact.zip> <base-url> [--content-validation route|html|hash|status] [--host-concurrency <count>]
   snapshot inspect <artifact.zip> [--tree|--manifest|--file <path>]
   snapshot extract <artifact.zip> <directory> [options]
   snapshot browser install [--with-deps]
@@ -342,6 +366,7 @@ Commands:
 
 Build options:
   --output <zip>                       Default: ./snapshot-output.zip
+  --compression <mode>                 smallest (default), optimal, fastest, none
   --target-filesystem <mode>           case-sensitive (default) or windows
   --route <path>                       Repeat for explicit routes
   --route-discovery <mode>             sitemaps-and-explicit, sitemaps-only, explicit-only
@@ -367,7 +392,7 @@ Build options:
 Processing options (default on for build and process):
   --no-processing                      Disable validation and minification
   --no-minify                          Keep validation; disable all minification
-  --no-minify-html                     Disable HTML whitespace minification
+  --no-minify-html                     Disable conservative HTML compaction
   --keep-html-comments                 Preserve ordinary HTML comments
   --no-minify-inline-json              Preserve inline JSON/JSON-LD formatting
   --no-minify-inline-css               Preserve inline <style> formatting

@@ -26,9 +26,11 @@ public sealed class PlaywrightSnapshotRenderer : ISnapshotRenderer
         IProgress<SnapshotProgress>? progress,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
+        using var rendering = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var renderingToken = rendering.Token;
         var installer = new PlaywrightBrowserInstaller(_logger);
-        await installer.EnsureInstalledAsync(_options, cancellationToken).ConfigureAwait(false);
-        await using var host = await SnapshotLocalHost.StartAsync(request.SourceDirectory, _logger, cancellationToken).ConfigureAwait(false);
+        await installer.EnsureInstalledAsync(_options, renderingToken).ConfigureAwait(false);
+        await using var host = await SnapshotLocalHost.StartAsync(request.SourceDirectory, _logger, renderingToken).ConfigureAwait(false);
         using var playwright = await Microsoft.Playwright.Playwright.CreateAsync().ConfigureAwait(false);
         var browser = await playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions
         {
@@ -36,6 +38,7 @@ public sealed class PlaywrightSnapshotRenderer : ISnapshotRenderer
             ExecutablePath = _options.BrowserInstallMode == BrowserInstallMode.CustomExecutable ? _options.BrowserExecutablePath : null
         }).ConfigureAwait(false);
 
+        Task? completion = null;
         try
         {
             var concurrency = request.Concurrency ?? _options.Concurrency ?? Math.Clamp(Environment.ProcessorCount / 2, 1, 4);
@@ -72,11 +75,11 @@ public sealed class PlaywrightSnapshotRenderer : ISnapshotRenderer
                     resultChannel.Writer,
                     progress,
                     () => Interlocked.Increment(ref completed),
-                    cancellationToken))
+                    renderingToken))
                 .ToArray();
 
-            var completion = CompleteResultsAsync(workers, resultChannel.Writer);
-            await foreach (var result in resultChannel.Reader.ReadAllAsync(cancellationToken).ConfigureAwait(false))
+            completion = CompleteResultsAsync(workers, resultChannel.Writer);
+            await foreach (var result in resultChannel.Reader.ReadAllAsync(renderingToken).ConfigureAwait(false))
             {
                 yield return result;
             }
@@ -84,7 +87,20 @@ public sealed class PlaywrightSnapshotRenderer : ISnapshotRenderer
         }
         finally
         {
-            await browser.CloseAsync().ConfigureAwait(false);
+            // Also stop producers when the consumer disposes the async iterator early.
+            rendering.Cancel();
+            if (completion is not null)
+            {
+                try
+                {
+                    await completion.WaitAsync(BrowserOperation.CleanupTimeout).ConfigureAwait(false);
+                }
+                catch (TimeoutException)
+                {
+                    BrowserOperation.ObserveFailure(completion);
+                }
+            }
+            await BrowserOperation.CloseAsync(() => browser.CloseAsync(), _logger, "Chromium").ConfigureAwait(false);
         }
     }
 
@@ -112,25 +128,48 @@ public sealed class PlaywrightSnapshotRenderer : ISnapshotRenderer
         Func<int> incrementCompleted,
         CancellationToken cancellationToken)
     {
-        await using var context = await browser.NewContextAsync(new BrowserNewContextOptions
+        var creation = browser.NewContextAsync(new BrowserNewContextOptions
         {
             IgnoreHTTPSErrors = true,
             ServiceWorkers = ServiceWorkerPolicy.Block
-        }).ConfigureAwait(false);
-        await using var worker = new BrowserWorker(workerId, context, baseUri, request.Timeouts, _logger);
-        await worker.InitializeAsync(cancellationToken).ConfigureAwait(false);
-
-        await foreach (var route in routes.ReadAllAsync(cancellationToken).ConfigureAwait(false))
+        });
+        IBrowserContext context;
+        try
         {
-            var result = await worker.RenderAsync(route, request.Retry.MaximumAttempts, cancellationToken).ConfigureAwait(false);
-            await results.WriteAsync(result, cancellationToken).ConfigureAwait(false);
-            var completed = incrementCompleted();
-            progress?.Report(new SnapshotProgress(
-                SnapshotProgressStage.Rendering,
-                result.Succeeded ? $"Captured {route.Path}" : $"Failed {route.Path}: {result.ErrorMessage}",
-                completed,
-                request.Routes.Count,
-                route.Path));
+            context = await BrowserOperation.WaitAsync(creation, request.Timeouts.StartupTimeout, cancellationToken).ConfigureAwait(false);
         }
+        catch
+        {
+            BrowserOperation.ObserveFailure(CloseLateContextAsync(creation, workerId));
+            throw;
+        }
+        try
+        {
+            await using var worker = new BrowserWorker(workerId, context, baseUri, request.Timeouts, _logger);
+            await worker.InitializeAsync(cancellationToken).ConfigureAwait(false);
+
+            await foreach (var route in routes.ReadAllAsync(cancellationToken).ConfigureAwait(false))
+            {
+                var result = await worker.RenderAsync(route, request.Retry.MaximumAttempts, cancellationToken).ConfigureAwait(false);
+                await results.WriteAsync(result, cancellationToken).ConfigureAwait(false);
+                var completed = incrementCompleted();
+                progress?.Report(new SnapshotProgress(
+                    SnapshotProgressStage.Rendering,
+                    result.Succeeded ? $"Captured {route.Path}" : $"Failed {route.Path}: {result.ErrorMessage}",
+                    completed,
+                    request.Routes.Count,
+                    route.Path));
+            }
+        }
+        finally
+        {
+            await BrowserOperation.CloseAsync(() => context.CloseAsync(), _logger, $"browser context {workerId}").ConfigureAwait(false);
+        }
+    }
+
+    private async Task CloseLateContextAsync(Task<IBrowserContext> creation, int workerId)
+    {
+        var context = await creation.ConfigureAwait(false);
+        await BrowserOperation.CloseAsync(() => context.CloseAsync(), _logger, $"late browser context {workerId}").ConfigureAwait(false);
     }
 }

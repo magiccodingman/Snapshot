@@ -32,16 +32,17 @@ public static class NetlifyArtifactGenerator
         var start = existing.IndexOf(BeginMarker, StringComparison.Ordinal);
         var end = existing.IndexOf(EndMarker, StringComparison.Ordinal);
 
+        var newline = existing.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
+        var body = generatedBody.TrimEnd().Replace("\r\n", "\n", StringComparison.Ordinal).Replace("\n", newline, StringComparison.Ordinal);
+        var block = $"{BeginMarker}{newline}{body}{newline}{EndMarker}";
         if (start >= 0 && end >= start)
         {
-            end += EndMarker.Length;
-            existing = (existing[..start] + existing[end..]).TrimEnd();
+            // Redirect rules are evaluated in order. Preserve the managed block's position.
+            return existing[..start] + block + existing[(end + EndMarker.Length)..];
         }
-
-        var block = $"{BeginMarker}{Environment.NewLine}{generatedBody.TrimEnd()}{Environment.NewLine}{EndMarker}";
         return string.IsNullOrWhiteSpace(existing)
-            ? block + Environment.NewLine
-            : existing.TrimEnd() + Environment.NewLine + Environment.NewLine + block + Environment.NewLine;
+            ? block + newline
+            : existing.TrimEnd() + newline + newline + block + newline;
     }
 
     private static string BuildHeadersBlock(
@@ -57,12 +58,12 @@ public static class NetlifyArtifactGenerator
 
         foreach (var route in canonicalRoutes)
         {
-            paths.Add(WithTrailingSlash(route.Path));
+            paths.Add(WithTrailingSlash(route.UrlPath));
         }
 
         foreach (var entry in generatedEntries.Where(static entry => entry.Route is not null))
         {
-            paths.Add(WithTrailingSlash(entry.Route!));
+            paths.Add(WithTrailingSlash(SnapshotRoute.FromPath(entry.Route!).UrlPath));
         }
 
         var builder = new StringBuilder();
@@ -85,13 +86,15 @@ public static class NetlifyArtifactGenerator
 
         foreach (var route in canonicalRoutes.Where(static route => route.Path != "/"))
         {
-            rules.Add($"{route.Path}  {WithTrailingSlash(route.Path)}  200!");
+            rules.Add($"{route.UrlPath}  {WithTrailingSlash(route.UrlPath)}  200!");
         }
 
         foreach (var alias in generatedEntries.Where(static entry => entry.Kind == SnapshotGeneratedEntryKind.CaseAlias))
         {
-            rules.Add($"{alias.Route}  {WithTrailingSlash(alias.CanonicalRoute!)}  200!");
-            rules.Add($"{WithTrailingSlash(alias.Route!)}  {WithTrailingSlash(alias.CanonicalRoute!)}  200!");
+            var aliasPath = SnapshotRoute.FromPath(alias.Route!).UrlPath;
+            var canonicalPath = SnapshotRoute.FromPath(alias.CanonicalRoute!).UrlPath;
+            rules.Add($"{aliasPath}  {WithTrailingSlash(canonicalPath)}  200!");
+            rules.Add($"{WithTrailingSlash(aliasPath)}  {WithTrailingSlash(canonicalPath)}  200!");
         }
 
         return string.Join(Environment.NewLine, rules.OrderBy(static rule => rule, StringComparer.Ordinal)) + Environment.NewLine;

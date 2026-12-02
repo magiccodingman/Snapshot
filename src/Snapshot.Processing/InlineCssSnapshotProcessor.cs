@@ -181,30 +181,191 @@ internal sealed class InlineCssSnapshotProcessor : ISnapshotProcessor
 
     private static (string Source, int RemovedMarkers) RemoveBlazorRenderMarkers(string source)
     {
-        var count = 0;
-        var offset = 0;
-        while ((offset = source.IndexOf(BlazorEmptyRenderMarker, offset, StringComparison.Ordinal)) >= 0)
+        var locations = FindRepairLocations(source);
+        if (locations.MarkerOffsets.Count == 0)
         {
-            count++;
-            offset += BlazorEmptyRenderMarker.Length;
+            return (source, 0);
         }
 
-        return count == 0
-            ? (source, 0)
-            : (source.Replace(BlazorEmptyRenderMarker, string.Empty, StringComparison.Ordinal), count);
+        var result = new StringBuilder(source.Length);
+        var previous = 0;
+        foreach (var offset in locations.MarkerOffsets)
+        {
+            result.Append(source, previous, offset - previous);
+            previous = offset + BlazorEmptyRenderMarker.Length;
+        }
+
+        result.Append(source, previous, source.Length - previous);
+        return (result.ToString(), locations.MarkerOffsets.Count);
     }
 
     private static string RepairSplitHeadingSelectors(string source, out int repairedSelectors)
     {
         var count = 0;
+        var locations = FindRepairLocations(source);
         var repaired = SplitHeadingSelectorRegex.Replace(source, match =>
         {
+            // A parser failure elsewhere in the stylesheet is not permission to
+            // rewrite matching text inside a string, comment, URL or declaration.
+            var headingStart = match.Index + match.Groups[1].Length;
+            for (var index = headingStart; index < match.Index + match.Length; index++)
+            {
+                if (!locations.SelectorCharacters[index])
+                {
+                    return match.Value;
+                }
+            }
+
             count++;
             return $"{match.Groups[1].Value}h{match.Groups[2].Value}";
         });
         repairedSelectors = count;
         return repaired;
     }
+
+    private static CssRepairLocations FindRepairLocations(string source)
+    {
+        var markers = new List<int>();
+        var selectors = new bool[source.Length];
+        var blocks = new Stack<bool>();
+        var inRuleList = true;
+        var atRuleBoundary = true;
+        var inSelector = false;
+        var nextBlockIsRuleList = false;
+        var parentheses = 0;
+        var brackets = 0;
+
+        for (var index = 0; index < source.Length; index++)
+        {
+            var character = source[index];
+            if (character == '/' && index + 1 < source.Length && source[index + 1] == '*')
+            {
+                var end = source.IndexOf("*/", index + 2, StringComparison.Ordinal);
+                index = end < 0 ? source.Length : end + 1;
+                continue;
+            }
+
+            if (character is '\'' or '"')
+            {
+                var quote = character;
+                while (++index < source.Length)
+                {
+                    if (source[index] == '\\')
+                    {
+                        index++;
+                    }
+                    else if (source[index] == quote)
+                    {
+                        break;
+                    }
+                }
+
+                continue;
+            }
+
+            if (inRuleList && atRuleBoundary && parentheses == 0 && brackets == 0 &&
+                source.AsSpan(index).StartsWith(BlazorEmptyRenderMarker, StringComparison.Ordinal))
+            {
+                // Recognize only the empty Blazor marker between rules. Inside a
+                // declaration/custom property, string, URL or selector it is data.
+                markers.Add(index);
+                index += BlazorEmptyRenderMarker.Length - 1;
+                continue;
+            }
+
+            if (character is not (' ' or '\t' or '\r' or '\n' or '\f') &&
+                inRuleList && atRuleBoundary && parentheses == 0 && brackets == 0)
+            {
+                inSelector = character != '@';
+                nextBlockIsRuleList = character == '@' && IsRuleListAtRule(source, index + 1);
+                atRuleBoundary = false;
+            }
+
+            if (character == '\\')
+            {
+                index++;
+                continue;
+            }
+
+            if (character == '(')
+            {
+                parentheses++;
+                continue;
+            }
+
+            if (character == ')')
+            {
+                parentheses = Math.Max(0, parentheses - 1);
+                continue;
+            }
+
+            if (character == '[')
+            {
+                brackets++;
+                continue;
+            }
+
+            if (character == ']')
+            {
+                brackets = Math.Max(0, brackets - 1);
+                continue;
+            }
+
+            if (parentheses > 0 || brackets > 0)
+            {
+                continue;
+            }
+
+            if (character == '{')
+            {
+                blocks.Push(inRuleList);
+                inRuleList = nextBlockIsRuleList;
+                atRuleBoundary = inRuleList;
+                inSelector = false;
+                nextBlockIsRuleList = false;
+                continue;
+            }
+
+            if (character == '}')
+            {
+                inRuleList = blocks.Count == 0 || blocks.Pop();
+                atRuleBoundary = inRuleList;
+                inSelector = false;
+                nextBlockIsRuleList = false;
+                continue;
+            }
+
+            if (character == ';' && inRuleList)
+            {
+                atRuleBoundary = true;
+                inSelector = false;
+                nextBlockIsRuleList = false;
+                continue;
+            }
+
+            selectors[index] = inRuleList && inSelector;
+        }
+
+        return new CssRepairLocations(markers, selectors);
+    }
+
+    private static bool IsRuleListAtRule(string source, int start)
+    {
+        var end = start;
+        while (end < source.Length && (char.IsAsciiLetter(source[end]) || source[end] == '-'))
+        {
+            end++;
+        }
+
+        // Unknown at-rules are preserved conservatively. This is a narrow repair
+        // scanner, not an attempt to infer the grammar of future CSS extensions.
+        return source[start..end].ToLowerInvariant() is
+            "media" or "supports" or "container" or "layer" or "scope" or
+            "document" or "-moz-document" or "starting-style" or
+            "keyframes" or "-webkit-keyframes";
+    }
+
+    private sealed record CssRepairLocations(IReadOnlyList<int> MarkerOffsets, bool[] SelectorCharacters);
 
     private static bool TryAppendSingleMissingClosingBrace(string source, out string completedSource)
     {

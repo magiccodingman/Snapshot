@@ -99,7 +99,56 @@ public sealed class StandardSnapshotProcessorTests
         Assert.Equal(preformatted, document.QuerySelector("pre")!.TextContent);
         Assert.Equal(preformatted, document.QuerySelector("textarea")!.TextContent);
         Assert.Equal(preformatted, document.QuerySelector("code")!.TextContent);
-        Assert.Equal(" ordinary visible text ", document.QuerySelector("main")!.TextContent);
+        Assert.Equal("  ordinary      visible text  ", document.QuerySelector("main")!.TextContent);
+    }
+
+    [Theory]
+    [InlineData("\u00a0")]
+    [InlineData("\u202f")]
+    [InlineData("\u2003")]
+    public async Task Default_processing_preserves_non_ascii_spaces(string separator)
+    {
+        var text = $"Before{separator}{separator}After";
+        var html = $"<!doctype html><html><head><title>{text}</title><link rel=\"canonical\" href=\"https://example.test/docs\"></head><body><main>{text}</main></body></html>";
+
+        var result = await SnapshotProcessorFactory.Create()
+            .ProcessAsync(new SnapshotProcessingContext(SnapshotRoute.Parse("/docs"), html));
+
+        var document = new HtmlParser().ParseDocument(result.Html);
+        Assert.Equal(text, document.QuerySelector("main")!.TextContent);
+        Assert.Equal(text, document.QuerySelector("title")!.TextContent);
+        Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Severity == SnapshotDiagnosticSeverity.Error);
+        Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Code == SnapshotDiagnosticCodes.HtmlMinificationPreserved);
+    }
+
+    [Theory]
+    [InlineData("<style>.preserved { white-space: pre-wrap; }</style>", "class=\"preserved\"")]
+    [InlineData("", "style=\"white-space:pre-wrap\"")]
+    [InlineData("<link rel=\"stylesheet\" href=\"/external.css\">", "class=\"unknown-external-style\"")]
+    [InlineData("", "")]
+    public async Task Default_processing_preserves_text_without_assuming_computed_styles(string styles, string attributes)
+    {
+        const string text = "  first\n    second\t\tthird  ";
+        var html = $"<!doctype html><html><head><title>Docs</title><link rel=\"canonical\" href=\"https://example.test/docs\">{styles}</head><body><div {attributes}>{text}</div></body></html>";
+
+        var result = await SnapshotProcessorFactory.Create()
+            .ProcessAsync(new SnapshotProcessingContext(SnapshotRoute.Parse("/docs"), html));
+
+        Assert.Equal(text, new HtmlParser().ParseDocument(result.Html).QuerySelector("div")!.TextContent);
+        Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Code == SnapshotDiagnosticCodes.HtmlMinificationPreserved);
+    }
+
+    [Fact]
+    public async Task Removing_comments_preserves_text_on_both_sides_of_the_comment()
+    {
+        const string html = "<!doctype html><html><head><title>Docs</title><link rel=\"canonical\" href=\"https://example.test/docs\"></head><body><main>  first <!-- remove -->\n    second  </main></body></html>";
+
+        var result = await SnapshotProcessorFactory.Create()
+            .ProcessAsync(new SnapshotProcessingContext(SnapshotRoute.Parse("/docs"), html));
+
+        Assert.Equal("  first \n    second  ", new HtmlParser().ParseDocument(result.Html).QuerySelector("main")!.TextContent);
+        Assert.DoesNotContain("<!-- remove -->", result.Html, StringComparison.Ordinal);
+        Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Code == SnapshotDiagnosticCodes.HtmlMinificationPreserved);
     }
 
     [Fact]

@@ -175,6 +175,16 @@ public static class SnapshotSitemapAnnotator
         {
             var location = entry.Elements().FirstOrDefault(static node => node.Name.LocalName.Equals("loc", StringComparison.OrdinalIgnoreCase));
             var child = location is null ? null : ResolveChild(document, location.Value, documents);
+            if (child is null)
+            {
+                diagnostics.Add(new SnapshotDiagnostic(
+                    SnapshotDiagnosticCodes.SitemapInvalid,
+                    SnapshotDiagnosticSeverity.Warning,
+                    $"Sitemap index reference '{location?.Value.Trim() ?? "(missing loc)"}' did not resolve to an exact local sitemap; aggregate prerender metadata was not added.",
+                    Source: document.SourcePath,
+                    OutputPath: document.ArchivePath));
+            }
+
             var childPrerendered = child is not null &&
                                      (child.Kind == SitemapDocumentKind.UrlSet
                                          ? child.AllPrerendered == true
@@ -185,9 +195,27 @@ public static class SnapshotSitemapAnnotator
             if (representations.Length > 1)
             {
                 childPrerendered = false;
+                diagnostics.Add(new SnapshotDiagnostic(
+                    SnapshotDiagnosticCodes.SitemapRepresentationInvalid,
+                    SnapshotDiagnosticSeverity.Warning,
+                    "Multiple sitemap-index representation declarations were preserved; their aggregate representation is unknown.",
+                    Source: document.SourcePath,
+                    OutputPath: document.ArchivePath));
             }
 
-            if (childPrerendered && existing is null)
+            if (existing is not null &&
+                !SnapshotRepresentationMetadata.IsStaticPrerendered(existing.Value) &&
+                !SnapshotRepresentationMetadata.IsClientRendered(existing.Value))
+            {
+                childPrerendered = false;
+                diagnostics.Add(new SnapshotDiagnostic(
+                    SnapshotDiagnosticCodes.SitemapRepresentationInvalid,
+                    SnapshotDiagnosticSeverity.Warning,
+                    $"Existing sitemap-index representation '{existing.Value.Trim()}' was preserved; its aggregate representation is unknown.",
+                    Source: document.SourcePath,
+                    OutputPath: document.ArchivePath));
+            }
+            else if (childPrerendered && existing is null)
             {
                 EnsureRenderingNamespace(document.Root);
                 entry.Add(new XElement(
@@ -224,38 +252,87 @@ public static class SnapshotSitemapAnnotator
         string location,
         IReadOnlyDictionary<string, SitemapDocument> documents)
     {
-        string candidate;
-        if (Uri.TryCreate(location.Trim(), UriKind.Absolute, out var absolute))
-        {
-            candidate = Uri.UnescapeDataString(absolute.AbsolutePath).TrimStart('/');
-        }
-        else
-        {
-            var clean = location.Split(['?', '#'], 2)[0].Replace('\\', '/');
-            var directory = Path.GetDirectoryName(parent.ArchivePath)?.Replace('\\', '/') ?? string.Empty;
-            candidate = string.IsNullOrEmpty(directory) ? clean : $"{directory}/{clean}";
-        }
-
-        try
-        {
-            candidate = SnapshotArchivePath.Normalize(candidate);
-        }
-        catch (Exception)
+        var value = location.Trim();
+        if (value.Length == 0 || value.Any(char.IsControl) || value.Contains('\\') ||
+            value.StartsWith("//", StringComparison.Ordinal))
         {
             return null;
         }
 
-        if (documents.TryGetValue(candidate, out var exact))
+        var rooted = value.StartsWith('/');
+        string escapedPath;
+        if (!rooted && Uri.TryCreate(value, UriKind.Absolute, out var absolute))
         {
-            return exact;
+            if (absolute.Scheme is not ("http" or "https") ||
+                absolute.Query.Length != 0 || absolute.Fragment.Length != 0)
+            {
+                return null;
+            }
+
+            escapedPath = absolute.AbsolutePath;
+            rooted = true;
+        }
+        else
+        {
+            if (value.IndexOfAny(['?', '#']) >= 0)
+            {
+                return null;
+            }
+
+            escapedPath = value;
         }
 
-        var fileName = Path.GetFileName(candidate);
-        var matches = documents.Values
-            .Where(document => Path.GetFileName(document.ArchivePath).Equals(fileName, StringComparison.Ordinal))
-            .Take(2)
-            .ToArray();
-        return matches.Length == 1 ? matches[0] : null;
+        // Rooted URLs refer to the source root; relative URLs refer to the index's
+        // directory. Resolve path segments exactly instead of guessing by basename.
+        var segments = new List<string>();
+        if (!rooted)
+        {
+            var slash = parent.ArchivePath.LastIndexOf('/');
+            if (slash >= 0)
+            {
+                segments.AddRange(parent.ArchivePath[..slash].Split('/'));
+            }
+        }
+
+        foreach (var escapedSegment in escapedPath.Split('/', StringSplitOptions.RemoveEmptyEntries))
+        {
+            for (var index = 0; index < escapedSegment.Length; index++)
+            {
+                if (escapedSegment[index] == '%' &&
+                    (index + 2 >= escapedSegment.Length ||
+                     !Uri.IsHexDigit(escapedSegment[index + 1]) || !Uri.IsHexDigit(escapedSegment[index + 2])))
+                {
+                    return null;
+                }
+            }
+
+            var segment = Uri.UnescapeDataString(escapedSegment);
+            if (segment.Contains('/') || segment.Contains('\\') || segment.Any(char.IsControl))
+            {
+                return null;
+            }
+
+            if (segment == ".")
+            {
+                continue;
+            }
+
+            if (segment == "..")
+            {
+                if (segments.Count == 0)
+                {
+                    return null;
+                }
+
+                segments.RemoveAt(segments.Count - 1);
+                continue;
+            }
+
+            segments.Add(segment);
+        }
+
+        var candidate = string.Join('/', segments);
+        return documents.TryGetValue(candidate, out var exact) ? exact : null;
     }
 
     private static XElement[] GetRepresentations(XElement parent) =>
