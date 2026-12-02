@@ -8,6 +8,7 @@ on:
       - 'eng/Versions.props'
       - 'Directory.Build.props'
       - 'Directory.Packages.props'
+      - '.github/workflows/publish-nuget.yml'
   workflow_dispatch:
 
 permissions:
@@ -23,10 +24,13 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with:
           global-json-file: global.json
-      - name: Restore and test
+      - name: Restore
+        run: dotnet restore Snapshot.sln
+      - name: Build
+        run: dotnet build Snapshot.sln -c Release --no-restore
+      - name: Test
         run: |
-          dotnet restore Snapshot.sln
-          dotnet test Snapshot.sln --settings eng/tests.runsettings --logger trx --logger "console;verbosity=normal" --results-directory artifacts/test-results -c Release --no-restore --filter "FullyQualifiedName!~SnapshotEndToEndTests"
+          dotnet test Snapshot.sln --settings eng/tests.runsettings --logger trx --logger "console;verbosity=normal" --results-directory artifacts/test-results -c Release --no-build --filter "FullyQualifiedName!~SnapshotEndToEndTests"
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v7
