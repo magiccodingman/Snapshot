@@ -1,8 +1,8 @@
 <Project>
   <PropertyGroup>
-    <SnapshotProtocolPackageVersion>0.1.0</SnapshotProtocolPackageVersion>
-    <SnapshotProcessingPackageVersion>0.1.0</SnapshotProcessingPackageVersion>
-    <SnapshotPlaywrightPackageVersion>0.1.0</SnapshotPlaywrightPackageVersion>
-    <SnapshotCliPackageVersion>0.1.0</SnapshotCliPackageVersion>
+    <SnapshotProtocolPackageVersion>0.2.0</SnapshotProtocolPackageVersion>
+    <SnapshotProcessingPackageVersion>0.2.0</SnapshotProcessingPackageVersion>
+    <SnapshotPlaywrightPackageVersion>0.2.0</SnapshotPlaywrightPackageVersion>
+    <SnapshotCliPackageVersion>0.2.0</SnapshotCliPackageVersion>
   </PropertyGroup>
 </Project>

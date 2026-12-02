@@ -1,6 +1,6 @@
 {
   "name": "@magiccodingman/snapshot-protocol",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Browser-side client for Snapshot Protocol readiness, metadata capture, and hydration version recovery.",
   "license": "AGPL-3.0-only",
   "author": "Lance Wright",
